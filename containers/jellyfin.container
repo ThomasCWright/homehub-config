@@ -1,0 +1,24 @@
+[Unit]
+Description=Jellyfin Media Server
+After=network-online.target
+
+[Container]
+SecurityLabelDisable=true
+Image=lscr.io/linuxserver/jellyfin:latest
+ContainerName=jellyfin
+Network=host
+GroupAdd=105
+GroupAdd=39
+AddDevice=/dev/dri:/dev/dri
+Environment=PUID=1000
+Environment=PGID=1000
+Environment=TZ=Europe/London
+Volume=/home/thomaswright/.config/jellyfin:/config:Z
+Volume=/mnt/media:/media
+Volume=/recordings:/recordings:z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

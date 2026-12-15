@@ -1,0 +1,9 @@
+# Keep backups and large binaries out of Git
+backups/
+*.tar.gz
+*.db
+*.db3
+*.sqlite*
+
+# Optional: ignore secrets if you add an .env file later
+*.env
