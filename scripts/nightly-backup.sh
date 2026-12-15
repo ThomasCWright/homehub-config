@@ -35,7 +35,7 @@ sudo -u "$USER_NAME" bash -c "
     if ! git diff --cached --quiet; then
         git commit -m 'Auto-backup: config sync ${TIMESTAMP}'
         # Uncomment the line below once you add a remote origin:
-        # git push origin main
+        git push origin main
     fi
 "
 
