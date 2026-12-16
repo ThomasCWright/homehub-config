@@ -5,7 +5,7 @@ FedoraWorkstation (default, active)
   icmp-block-inversion: no
   interfaces: wlp4s0
   sources: 
-  services: dhcpv6-client samba-client ssh
+  services: dhcpv6-client samba samba-client ssh
   ports: 1025-65535/udp 1025-9980/tcp 9983-34399/tcp 34401-65535/tcp
   protocols: 
   forward: yes

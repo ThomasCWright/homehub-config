@@ -19,6 +19,7 @@ mkdir -p "$BACKUP_DIR"
 cp -f /etc/containers/systemd/jellyfin.container "$REPO_DIR/containers/"
 cp -f /etc/systemd/system/nextpvr-epg-refresh.* "$REPO_DIR/systemd/" 2>/dev/null || true
 cp -f /etc/systemd/system/export-clean-epg.* "$REPO_DIR/systemd/" 2>/dev/null || true
+cp -f /etc/samba/smb.conf "$REPO_DIR/samba/" 2>/dev/null || true
 
 # Export custom uk-Waltham DVB table from the running NextPVR container
 docker exec nextpvr cat /usr/share/dvb/dvb-t/uk-Waltham > "$REPO_DIR/dvb/uk-Waltham"
