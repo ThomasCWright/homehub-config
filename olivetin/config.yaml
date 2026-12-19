@@ -1,0 +1,30 @@
+listenAddressSingleHTTPFrontend: 0.0.0.0:1337
+logLevel: "INFO"
+pageTitle: "HomeHub Task Runner"
+
+actions:
+  - title: "Refresh & Sanitize EPG Now"
+    icon: "📺"
+    shell: "python3 /home/thomaswright/homehub-config/scripts/export-clean-epg.py"
+    timeout: 60
+    onclick: execution-dialog
+
+  - title: "Check EPG & Storage Health"
+    icon: "💾"
+    shell: "echo '--- /recordings Disk Space ---' && df -h /recordings && echo '--- EPG Programmes ---' && grep -c '<programme ' /recordings/epg.xml"
+    onclick: execution-dialog
+
+  - title: "Check Systemd Timers"
+    icon: "⏱️"
+    shell: "systemctl list-timers --all | grep -E 'epg|backup'"
+    onclick: execution-dialog
+
+  - title: "Check Desktop Reachability"
+    icon: "🖥️"
+    shell: "ping -c 2 {{ desktopHost }}"
+    timeout: 10
+    onclick: execution-dialog
+    arguments:
+      - name: desktopHost
+        title: "Windows 11 Hostname or IP"
+        type: ascii_identifier

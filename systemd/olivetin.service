@@ -1,0 +1,13 @@
+[Unit]
+Description=OliveTin Web Task Runner
+After=network-online.target
+
+[Service]
+Type=simple
+User=thomaswright
+WorkingDirectory=/opt/olivetin
+ExecStart=/opt/olivetin/OliveTin -configdir /home/thomaswright/homehub-config/olivetin
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
