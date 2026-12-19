@@ -1,0 +1,15 @@
+[Unit]
+Description=Vikunja Project & Task Tracker
+After=network-online.target
+
+[Service]
+Type=simple
+User=thomaswright
+WorkingDirectory=/home/thomaswright/homehub-config/vikunja
+Environment=VIKUNJA_CONFIG=/home/thomaswright/homehub-config/vikunja/config.yml
+ExecStart=/usr/local/bin/vikunja
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

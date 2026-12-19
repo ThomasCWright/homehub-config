@@ -1,0 +1,15 @@
+service:
+  interface: "0.0.0.0:3456"
+  rootpath: "/home/thomaswright/homehub-config/vikunja"
+  publicurl: "http://192.168.0.119:3456"
+  enableregistration: true
+
+database:
+  type: "sqlite"
+  path: "/home/thomaswright/homehub-config/vikunja/vikunja.db"
+
+files:
+  basepath: "/home/thomaswright/homehub-config/vikunja/files"
+
+cors:
+  enable: false

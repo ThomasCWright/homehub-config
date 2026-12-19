@@ -7,3 +7,5 @@ backups/
 
 # Optional: ignore secrets if you add an .env file later
 *.env
+vikunja/vikunja.db*
+vikunja/files/
