@@ -28,3 +28,25 @@ actions:
       - name: desktopHost
         title: "Windows 11 Hostname or IP"
         type: ascii_identifier
+
+  - title: "Desktop Worker: Status & Load"
+    icon: "⚡"
+    shell: "ssh win-desktop 'powershell -NoProfile -Command \"Write-Output (hostname); Get-CimInstance Win32_Processor | Select-Object Name, LoadPercentage | Format-Table -AutoSize\"' || echo 'Desktop Worker is currently SLEEPING / OFFLINE'"
+    timeout: 10
+    onclick: execution-dialog
+
+  - title: "Desktop Worker: List Local Ollama Models"
+    icon: "🧠"
+    shell: "ssh win-desktop 'ollama list' || echo 'Desktop Worker offline or Ollama not running'"
+    timeout: 15
+    onclick: execution-dialog
+
+  - title: "Desktop Worker: Run Custom Command"
+    icon: "🚀"
+    shell: "ssh win-desktop '{{ winCmd }}'"
+    timeout: 300
+    onclick: execution-dialog
+    arguments:
+      - name: winCmd
+        title: "Command / Script to Run on Windows 11"
+        type: ascii_string
