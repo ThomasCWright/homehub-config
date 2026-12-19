@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fedora HomeHub</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem 1.5rem;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 1rem;
+      margin-bottom: 2rem;
+    }
+    h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: var(--card);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 0.9rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2.2rem;
+    }
+    a.card {
+      display: block;
+      background: var(--card);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    a.card:hover {
+      background: var(--card-hover);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+    .card-desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Fedora HomeHub</h1>
+    <div class="status"><span class="dot"></span> Control Plane Online</div>
+  </header>
+
+  <h2>Media &amp; TV</h2>
+  <div class="grid">
+    <a class="card hub-link" data-port="8096" data-path="/web/#/livetv?collectionType=livetv&tab=1" href="#">
+      <div class="card-title">Live TV Guide</div>
+      <div class="card-desc">7-day Freeview &amp; IPTV schedule in Jellyfin</div>
+    </a>
+    <a class="card hub-link" data-port="8096" data-path="/web/#/livetv?collectionType=livetv&tab=2" href="#">
+      <div class="card-title">DVR &amp; Recordings</div>
+      <div class="card-desc">Scheduled timers and recorded programmes</div>
+    </a>
+    <a class="card hub-link" data-port="8866" data-path="/" href="#">
+      <div class="card-title">NextPVR Backend</div>
+      <div class="card-desc">Tuner status, channels, and EPG management</div>
+    </a>
+  </div>
+
+  <h2>Operations</h2>
+  <div class="grid">
+    <a class="card" href="#projects">
+      <div class="card-title">Project Tracker</div>
+      <div class="card-desc">Layer 1 &mdash; Kanban boards &amp; handover docs</div>
+    </a>
+    <a class="card" href="#tasks">
+      <div class="card-title">Task Queue &amp; Workers</div>
+      <div class="card-desc">Layer 2 &mdash; HomeHub jobs &amp; Desktop compute worker</div>
+    </a>
+  </div>
+
+  <script>
+    const host = window.location.hostname;
+    document.querySelectorAll(".hub-link").forEach(link => {
+      link.href = `http://${host}:${link.dataset.port}${link.dataset.path}`;
+    });
+  </script>
+</body>
+</html>
