@@ -1,13 +1,28 @@
 # Fedora HomeHub — Living Architecture & Operations Baseline
 
-**Current Baseline:** v6 (Updated: 20 December 2026)  
-**Control Plane Host:** `192.168.0.119` (Fedora, 24/7 native systemd, zero-Docker)  
+**Current Baseline:** v6.2 (Updated: 20 December 2026)  
+**Control Plane Host:** `192.168.0.119` — Minisforum UM890 Pro (Fedora, 24/7 native systemd, zero-Docker, living room next to TV)  
 **Compute Worker:** `win-desktop` (Windows 11, on-demand SSH worker)  
 **Configuration Repository:** `/home/thomaswright/homehub-config`
 
 ---
 
-## 1. System Topology & Service Matrix
+## 1. Host Hardware Specifications
+
+| Node | Component | Specification & Operational Notes |
+| :--- | :--- | :--- |
+| **Fedora HomeHub**<br>(`192.168.0.119`) | **Chassis / Model** | **Minisforum UM890 Pro** Mini PC (Cold Wave 2.2 cooling, ~7–9W idle, living room beside TV) |
+| **Fedora HomeHub** | **CPU** | AMD Ryzen 9 PRO 8945HS (8 Cores / 16 Threads, Zen 4, up to 5.2 GHz, 16 MB L3 cache) |
+| **Fedora HomeHub** | **Memory (RAM)** | 32 GB DDR5-5600 dual-channel (`29 GiB` usable, `~25 GiB` available; `8.0 GiB` swap; expandable to 96 GB) |
+| **Fedora HomeHub** | **Integrated GPU** | AMD Radeon 780M Graphics (RDNA 3, 12 CUs, up to 2800 MHz — supports VAAPI/Vulkan/ROCm media & local AI) |
+| **Fedora HomeHub** | **Audio & Mic I/O** | AMD Radeon HD Audio (HDMI), AMD Audio Coprocessor (rev 63), Ryzen HD Audio, front `3.5mm` combo jack + built-in `DMIC` |
+| **Fedora HomeHub** | **Expansion & Ports** | 2x `2.5GbE` RJ45, Wi-Fi 6E / BT 5.3, 2x `USB4` (40Gbps), 4x `USB 3.2 Gen 2 Type-A`, `HDMI 2.1`, `DP 1.4`, `OCuLink` |
+| **Fedora HomeHub** | **Storage** | 814 GiB LUKS-encrypted NVMe (`/` and `/recordings`, `~765 GiB` free; 2x M.2 2280 PCIe 4.0 slots) |
+| **Windows Worker**<br>(`win-desktop`) | **Hardware** | Windows 11 workstation (heavy GPU/CPU compute node — *document exact GPU/RAM specs here when next awake*) |
+
+---
+
+## 2. System Topology & Service Matrix
 
 | Layer / Role | Service & Port | Paths & Storage | Function & Operational Notes |
 | :--- | :--- | :--- | :--- |
@@ -19,13 +34,13 @@
 
 ---
 
-## 2. Service Configuration & Deployment Notes
+## 3. Service Configuration & Deployment Notes
 
-### 2.1 Caddy Web Server (Port 80)
+### 3.1 Caddy Web Server (Port 80)
 * **Systemd Sandbox:** Fedora's `caddy.service` enforces `ProtectHome=true`, blocking reads from `/home`. Active web root is `/var/www/homehub` (SELinux type `httpd_sys_content_t`).
 * **Deployment Workflow:** Edit `~/homehub-config/dashboard/index.html`, then run `~/homehub-config/scripts/deploy-dashboard.sh` to copy assets and run `restorecon`.
 
-### 2.2 OliveTin Task Runner (Port 1337)
+### 3.2 OliveTin Task Runner (Port 1337)
 * **Service Unit:** Runs as user `thomaswright` via `/etc/systemd/system/olivetin.service` with `-configdir /home/thomaswright/homehub-config/olivetin`.
 * **Configured Actions:**
   * `Refresh & Sanitize EPG Now`
@@ -36,17 +51,17 @@
   * `Desktop Worker: List Local Ollama Models`
   * `Desktop Worker: Run Custom Command`
 
-### 2.3 Vikunja Project Tracker (Port 3456)
+### 3.3 Vikunja Project Tracker (Port 3456)
 * **Service Unit:** Installed via official x86_64 RPM; runs natively as `thomaswright` via `/etc/systemd/system/vikunja.service` with `VIKUNJA_CONFIG=/home/thomaswright/homehub-config/vikunja/config.yml`.
 * **Security Note:** Ensure `enableregistration: false` is set in `config.yml` once primary admin registration is complete.
 
-### 2.4 Windows 11 Compute Worker (`win-desktop`)
+### 3.4 Windows 11 Compute Worker (`win-desktop`)
 * **Windows Setup:** Native OpenSSH Server enabled (`Automatic`), Fedora's `ed25519` public key registered in `administrators_authorized_keys` (`Administrators:F` and `SYSTEM:F` ACLs).
 * **SSH Config (`~/.ssh/config`):** Configured with `BatchMode yes` and `ConnectTimeout 4` so OliveTin actions fail fast when the desktop is asleep.
 
 ---
 
-## 3. Daily Automation Schedule (GMT)
+## 4. Daily Automation Schedule (GMT)
 
 | Time (GMT) | Component / Timer | Action & Guardrails |
 | :--- | :--- | :--- |
@@ -60,15 +75,17 @@
 
 ---
 
-## 4. Quick Recovery Procedures
+## 5. Quick Recovery Procedures
 
 * **Jellyfin XMLTV Channel Mapping Recovery:** If Jellyfin clears channel-to-XMLTV mappings after an empty guide read, delete `/recordings/epg.xml` under *Dashboard -> Live TV* and re-add `/recordings/epg.xml`. Matching `tvg-id` values between NextPVR's M3U and XMLTV auto-map all channels immediately.
 * **Dashboard Redeploy:** Run `~/homehub-config/scripts/deploy-dashboard.sh` whenever files in `dashboard/` are updated.
 
 ---
 
-## 5. Change Log
+## 6. Change Log
 
+* **v6.2 (20 Dec 2026):** Identified control plane chassis as **Minisforum UM890 Pro** (dual 2.5GbE, USB4, HDMI 2.1, OCuLink, built-in DMIC + USB audio I/O).
+* **v6.1 (20 Dec 2026):** Added Host Hardware Specifications (AMD Ryzen 9 PRO 8945HS, 32 GB DDR5 / 29 GiB usable, Radeon 780M, 814 GiB LUKS NVMe, living-room placement).
 * **v6 (19 Dec 2026):** Deployed 3-layer Control Plane vs. Compute Worker architecture (Caddy port 80 dashboard, native OliveTin port 1337, native Vikunja SQLite port 3456, passwordless OpenSSH dispatch to `win-desktop`).
 * **v5 (Dec 2026):** Hardened EPG pipeline (`02:30` DVB scan, `export-clean-epg.timer`, ampersand escaping, `<100` programme guard).
 * **v1-v4 (Prior Baseline):** Initial Fedora host setup, NextPVR DVB-T/T2 & IPTV backend, Jellyfin Live TV/DVR, and `03:30` system backups.
