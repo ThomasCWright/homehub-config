@@ -2,7 +2,7 @@ service:
   interface: "0.0.0.0:3456"
   rootpath: "/home/thomaswright/homehub-config/vikunja"
   publicurl: "http://192.168.0.119:3456"
-  enableregistration: true
+  enableregistration: false
 
 database:
   type: "sqlite"
