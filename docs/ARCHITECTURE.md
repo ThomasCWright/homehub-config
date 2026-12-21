@@ -75,7 +75,7 @@
 | **02:30** | NextPVR Automatic EPG Update | Scans UK Freeview multiplexes `562 MHz` & `586 MHz` at `120s` per frequency + updates IPTV XMLTV. |
 | **03:00** | `export-clean-epg.timer` | Fetches `channel.xmltv.x`, strips illegal XML/C1/replacement chars, escapes raw `&`, verifies `>= 100` programmes, writes `/recordings/epg.xml`. |
 | **03:10** | Jellyfin *Refresh Guide* Task | Ingests sanitized `/recordings/epg.xml` (~26,450 programmes) into Jellyfin Live TV. |
-| **03:30** | `homehub-backup.timer` | Backs up `~/homehub-config` (dashboard, OliveTin config, systemd units, Vikunja SQLite DB & files). |
+| **03:30** | `homehub-backup.timer` | Runs `scripts/nightly-backup.sh`: commits config changes to Git and hot-backups NextPVR, Jellyfin, Vikunja (`vikunja.db`), and Refiner (`refiner/sessions.db` + `refiner.env`) to `/mnt/media/backups/homehub`. |
 | **14:00** | `nextpvr-epg-refresh.timer` | Runs `scripts/refresh-epg.py` (authenticates via PIN `0000` and triggers afternoon guide refresh). |
 | **14:10** | `export-clean-epg.timer` | Afternoon XMLTV export and sanitization pass to `/recordings/epg.xml`. |
 | **14:15** | Jellyfin *Refresh Guide* Task | Afternoon Jellyfin guide ingestion. |
