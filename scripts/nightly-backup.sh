@@ -20,6 +20,10 @@ cp -f /etc/containers/systemd/jellyfin.container "$REPO_DIR/containers/"
 cp -f /etc/systemd/system/nextpvr-epg-refresh.* "$REPO_DIR/systemd/" 2>/dev/null || true
 cp -f /etc/systemd/system/export-clean-epg.* "$REPO_DIR/systemd/" 2>/dev/null || true
 cp -f /etc/samba/smb.conf "$REPO_DIR/samba/" 2>/dev/null || true
+mkdir -p "$REPO_DIR/systemd/ollama.service.d" "$REPO_DIR/caddy"
+cp -f /etc/systemd/system/homehub-refiner.service "$REPO_DIR/systemd/" 2>/dev/null || true
+cp -f /etc/systemd/system/ollama.service.d/vulkan.conf "$REPO_DIR/systemd/ollama.service.d/" 2>/dev/null || true
+cp -f /etc/caddy/Caddyfile "$REPO_DIR/caddy/" 2>/dev/null || true
 
 # Export custom uk-Waltham DVB table from the running NextPVR container
 docker exec nextpvr cat /usr/share/dvb/dvb-t/uk-Waltham > "$REPO_DIR/dvb/uk-Waltham"
@@ -58,6 +62,21 @@ if [ -d "$JF_CONFIG/data" ]; then
     done
 fi
 cp -rf "$JF_CONFIG/config" "$TMP_DB_DIR/jellyfin/" 2>/dev/null || true
+
+# Vikunja: safe hot-backup of SQLite DB + config
+mkdir -p "$TMP_DB_DIR/vikunja"
+if [ -f "$REPO_DIR/vikunja/vikunja.db" ]; then
+    sqlite3 "$REPO_DIR/vikunja/vikunja.db" ".backup '${TMP_DB_DIR}/vikunja/vikunja.db'"
+fi
+cp -f "$REPO_DIR/vikunja/config.yml" "$TMP_DB_DIR/vikunja/" 2>/dev/null || true
+
+# Idea Refiner: safe hot-backup of sessions.db + env secrets (kept out of Git)
+mkdir -p "$TMP_DB_DIR/refiner"
+if [ -f "$REPO_DIR/refiner/sessions.db" ]; then
+    sqlite3 "$REPO_DIR/refiner/sessions.db" ".backup '${TMP_DB_DIR}/refiner/sessions.db'"
+fi
+cp -f /etc/homehub/refiner.env "$TMP_DB_DIR/refiner/" 2>/dev/null || true
+
 
 # Compress and rotate archives
 tar -czf "${BACKUP_DIR}/homehub-dbs_${TIMESTAMP}.tar.gz" -C "$TMP_DB_DIR" .

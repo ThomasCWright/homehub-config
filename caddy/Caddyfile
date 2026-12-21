@@ -1,4 +1,7 @@
 :80 {
     root * /var/www/homehub
     file_server
+    handle /refine/api/* {
+        reverse_proxy localhost:8099
+    }
 }
