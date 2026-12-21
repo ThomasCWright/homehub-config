@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeHub Idea Refiner</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --success-hover: #16a34a;
+      --danger: #ef4444;
+      --user-msg: #1d4ed8;
+      --bot-msg: #1e293b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    aside {
+      width: 320px;
+      background: var(--panel-alt);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .sidebar-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-header h1 {
+      margin: 0 0 4px 0;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-header a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .sidebar-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .quick-park {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quick-park-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    input[type="text"], select, button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 7px 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .toolbar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select { flex: 1; }
+
+    .task-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-card {
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .task-card:hover {
+      border-color: var(--accent);
+    }
+
+    .task-card.active {
+      border-color: var(--accent);
+      background: #172554;
+    }
+
+    .task-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .task-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      line-height: 1.3;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    header.chat-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .chat-title-group h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .chat-title-group span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      font-weight: 600;
+      padding: 8px 14px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-approve {
+      background: var(--success);
+      color: #052e16;
+      border: none;
+      font-weight: 700;
+      padding: 8px 16px;
+    }
+
+    .btn-approve:hover:not(:disabled) {
+      background: var(--success-hover);
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      max-width: 440px;
+      line-height: 1.5;
+    }
+
+    .msg {
+      max-width: 820px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      line-height: 1.55;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-msg);
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--bot-msg);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.system-banner {
+      align-self: center;
+      background: #052e16;
+      border: 1px solid var(--success);
+      color: #bbf7d0;
+      max-width: 820px;
+      width: 100%;
+    }
+
+    .msg.error-banner {
+      align-self: center;
+      background: #450a0a;
+      border: 1px solid var(--danger);
+      color: #fecaca;
+    }
+
+    .role-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.75;
+      margin-bottom: 6px;
+      display: block;
+      font-weight: 700;
+    }
+
+    .composer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--panel-alt);
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      resize: none;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      min-height: 52px;
+      max-height: 180px;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .status-bar {
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 6px 24px 10px;
+      background: var(--panel-alt);
+    }
+
+    @media (max-width: 780px) {
+      body { flex-direction: column; height: auto; min-height: 100vh; overflow: auto; }
+      aside { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .messages { min-height: 50vh; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="sidebar-header">
+      <h1>
+        <span>Idea Refiner</span>
+        <a href="/">← Portal</a>
+      </h1>
+      <p>Capture, park &amp; refine to spec</p>
+    </div>
+
+    <div class="quick-park">
+      <div class="quick-park-row">
+        <input type="text" id="newIdeaInput" placeholder="Quick park new idea..." />
+        <button id="parkBtn" class="btn-primary" title="Create in Vikunja Backlog to refine later">+ Park</button>
+      </div>
+      <select id="projectSelect" title="Target Vikunja Project"></select>
+    </div>
+
+    <div class="toolbar">
+      <select id="tierSelect" title="LLM Inference Worker">
+        <option value="local">Tier 1: Fedora 780M (7B)</option>
+        <option value="win">Tier 2: win-desktop (14B)</option>
+      </select>
+      <button id="refreshBtn" title="Reload Backlog from Vikunja">↻</button>
+    </div>
+
+    <div class="task-list" id="taskList">
+      <div style="color: var(--muted); font-size: 0.9rem; padding: 8px;">Loading Backlog...</div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="chat-header">
+      <div class="chat-title-group">
+        <h2 id="activeTitle">Select a Backlog idea to start</h2>
+        <span id="activeMeta">Or park a new idea in the top-left box to refine later</span>
+      </div>
+      <div class="header-actions">
+        <button id="resetBtn" disabled title="Clear session history and re-ask initial questions">Reset Session</button>
+        <button id="approveBtn" class="btn-approve" disabled>Approve &amp; Push to Ready</button>
+      </div>
+    </header>
+
+    <div class="messages" id="messages">
+      <div class="empty-state">
+        <strong>How this works</strong><br><br>
+        1. <strong>Quick Park:</strong> Type a raw thought in the top-left box (or say <em>"create a new idea for X and park it"</em> mid-chat) to drop it straight into Vikunja Backlog.<br><br>
+        2. <strong>Refine:</strong> Click any Backlog card on the left and answer 2–3 quick rounds of questions.<br><br>
+        3. <strong>Ship to Ready:</strong> Click <strong>Approve &amp; Push to Ready</strong> to write the Markdown spec to Vikunja and move the card to <em>Ready</em>.
+      </div>
+    </div>
+
+    <div class="composer">
+      <textarea id="chatInput" placeholder="Answer questions, or say 'Create a new idea for ... and park it' (Enter to send)" disabled></textarea>
+      <button id="sendBtn" class="btn-primary" disabled>Send</button>
+    </div>
+    <div class="status-bar" id="statusBar">Idle</div>
+  </main>
+
+  <script>
+    const state = {
+      tasks: [],
+      projects: [],
+      activeTask: null,
+      busy: false,
+    };
+
+    const el = {
+      newIdeaInput: document.getElementById("newIdeaInput"),
+      parkBtn: document.getElementById("parkBtn"),
+      projectSelect: document.getElementById("projectSelect"),
+      taskList: document.getElementById("taskList"),
+      tierSelect: document.getElementById("tierSelect"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      activeTitle: document.getElementById("activeTitle"),
+      activeMeta: document.getElementById("activeMeta"),
+      resetBtn: document.getElementById("resetBtn"),
+      approveBtn: document.getElementById("approveBtn"),
+      messages: document.getElementById("messages"),
+      chatInput: document.getElementById("chatInput"),
+      sendBtn: document.getElementById("sendBtn"),
+      statusBar: document.getElementById("statusBar"),
+    };
+
+    function setBusy(busy, label = "Idle") {
+      state.busy = busy;
+      el.statusBar.textContent = label;
+      el.refreshBtn.disabled = busy;
+      el.parkBtn.disabled = busy;
+      el.newIdeaInput.disabled = busy;
+      const hasTask = Boolean(state.activeTask);
+      el.resetBtn.disabled = busy || !hasTask;
+      el.approveBtn.disabled = busy || !hasTask;
+      el.chatInput.disabled = busy || !hasTask;
+      el.sendBtn.disabled = busy || !hasTask;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderProjects() {
+      const prev = el.projectSelect.value;
+      el.projectSelect.innerHTML = state.projects.map(p =>
+        `<option value="${p.id}">${escapeHtml(p.title)}</option>`
+      ).join("");
+      if (prev && state.projects.some(p => String(p.id) === prev)) {
+        el.projectSelect.value = prev;
+      }
+    }
+
+    function renderTaskList() {
+      if (!state.tasks.length) {
+        el.taskList.innerHTML = `<div style="color: var(--muted); font-size: 0.9rem; padding: 8px;">No unrefined Backlog tasks found.</div>`;
+        return;
+      }
+      el.taskList.innerHTML = state.tasks.map(t => {
+        const isActive = state.activeTask && state.activeTask.id === t.id;
+        return `
+          <div class="task-card ${isActive ? "active" : ""}" data-id="${t.id}">
+            <div class="task-meta">#${t.id} · ${escapeHtml(t.project_title || "Project " + t.project_id)}</div>
+            <div class="task-title">${escapeHtml(t.title)}</div>
+          </div>
+        `;
+      }).join("");
+
+      el.taskList.querySelectorAll(".task-card").forEach(card => {
+        card.addEventListener("click", () => {
+          if (state.busy) return;
+          const id = Number(card.dataset.id);
+          const task = state.tasks.find(x => x.id === id);
+          if (task) startSession(task, false);
+        });
+      });
+    }
+
+    function renderMessages(messages, extraBanner = null) {
+      const html = messages.map(m => {
+        const isUser = m.role === "user";
+        const label = isUser ? "You" : "HomeHub Architect";
+        return `
+          <div class="msg ${isUser ? "user" : "assistant"}">
+            <span class="role-label">${label}</span>${escapeHtml(m.content)}
+          </div>
+        `;
+      }).join("");
+
+      const bannerHtml = extraBanner
+        ? `<div class="msg ${extraBanner.type === "error" ? "error-banner" : "system-banner"}">${escapeHtml(extraBanner.text)}</div>`
+        : "";
+
+      el.messages.innerHTML = html + bannerHtml;
+      el.messages.scrollTop = el.messages.scrollHeight;
+    }
+
+    async function apiPost(path, payload) {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function loadBacklog() {
+      setBusy(true, "Fetching Backlog tasks from Vikunja...");
+      try {
+        const res = await fetch("/refine/api/backlog");
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        state.tasks = data.tasks || [];
+        state.projects = data.projects || [];
+        renderProjects();
+        renderTaskList();
+        setBusy(false, `Loaded ${state.tasks.length} Backlog item(s)`);
+      } catch (err) {
+        el.taskList.innerHTML = `<div style="color: #fca5a5; font-size: 0.85rem; padding: 8px;">Error: ${escapeHtml(err.message)}</div>`;
+        setBusy(false, "Failed to load Backlog");
+      }
+    }
+
+    async function parkNewIdea() {
+      const title = el.newIdeaInput.value.trim();
+      if (!title || state.busy) return;
+      const projectId = Number(el.projectSelect.value) || null;
+      setBusy(true, `Parking "${title}" in Vikunja Backlog...`);
+      try {
+        const data = await apiPost("/refine/api/ideas/create", {
+          title,
+          project_id: projectId,
+        });
+        el.newIdeaInput.value = "";
+        await loadBacklog();
+        setBusy(false, `Parked #${data.id}: "${data.title}" in Backlog`);
+      } catch (err) {
+        setBusy(false, `Failed to park idea: ${err.message}`);
+      }
+    }
+
+    async function startSession(task, reset = false) {
+      state.activeTask = task;
+      if (task.project_id) {
+        el.projectSelect.value = String(task.project_id);
+      }
+      renderTaskList();
+      el.activeTitle.textContent = `#${task.id}: ${task.title}`;
+      el.activeMeta.textContent = `${task.project_title || "Project " + task.project_id} · Kanban View #${task.view_id}`;
+      setBusy(true, reset ? "Resetting session and generating fresh questions..." : "Loading session...");
+
+      try {
+        const data = await apiPost("/refine/api/session/start", {
+          task_id: task.id,
+          tier: el.tierSelect.value,
+          reset,
+        });
+        renderMessages(data.messages || []);
+        if (data.parked && data.parked.length) {
+          await loadBacklog();
+        }
+        setBusy(false, "Ready — reply to refine specification");
+        el.chatInput.focus();
+      } catch (err) {
+        renderMessages([], { type: "error", text: `Error starting session: ${err.message}` });
+        setBusy(false, "Error");
+      }
+    }
+
+    async function sendReply() {
+      const text = el.chatInput.value.trim();
+      if (!text || !state.activeTask || state.busy) return;
+
+      el.chatInput.value = "";
+      setBusy(true, `Thinking (${el.tierSelect.value === "win" ? "win-desktop" : "Fedora Radeon 780M"})...`);
+
+      try {
+        const data = await apiPost("/refine/api/session/chat", {
+          task_id: state.activeTask.id,
+          message: text,
+          tier: el.tierSelect.value,
+        });
+        renderMessages(data.messages || []);
+        if (data.parked && data.parked.length) {
+          const summary = data.parked.map(p => `#${p.id} "${p.title}"`).join(", ");
+          await loadBacklog();
+          setBusy(false, `Parked new idea(s) in Backlog: ${summary}`);
+        } else {
+          setBusy(false, "Ready");
+        }
+        el.chatInput.focus();
+      } catch (err) {
+        renderMessages([], { type: "error", text: `Chat error: ${err.message}` });
+        setBusy(false, "Error");
+      }
+    }
+
+    async function approveAndPush() {
+      if (!state.activeTask || state.busy) return;
+      const task = state.activeTask;
+      setBusy(true, "Synthesizing Build Spec & pushing to Vikunja Ready...");
+
+      try {
+        const data = await apiPost("/refine/api/session/finalize", {
+          task_id: task.id,
+          tier: el.tierSelect.value,
+        });
+
+        const statusNote = data.moved_to_ready
+          ? `Spec written to Vikunja #${task.id} and card moved to Ready!`
+          : `Spec written to Vikunja #${task.id} (move card manually to Ready if bucket name differs).`;
+
+        const existingMsgs = Array.from(el.messages.querySelectorAll(".msg.user, .msg.assistant")).map(node => ({
+          role: node.classList.contains("user") ? "user" : "assistant",
+          content: node.textContent.replace(/^(You|HomeHub Architect)/, ""),
+        }));
+
+        renderMessages(existingMsgs, {
+          type: "success",
+          text: `${statusNote}
+
+${data.spec}`,
+        });
+
+        state.activeTask = null;
+        await loadBacklog();
+        setBusy(false, statusNote);
+      } catch (err) {
+        renderMessages([], { type: "error", text: `Finalize error: ${err.message}` });
+        setBusy(false, "Error");
+      }
+    }
+
+    el.parkBtn.addEventListener("click", parkNewIdea);
+    el.newIdeaInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        parkNewIdea();
+      }
+    });
+
+    el.refreshBtn.addEventListener("click", loadBacklog);
+    el.resetBtn.addEventListener("click", () => {
+      if (state.activeTask) startSession(state.activeTask, true);
+    });
+    el.approveBtn.addEventListener("click", approveAndPush);
+    el.sendBtn.addEventListener("click", sendReply);
+
+    el.chatInput.addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendReply();
+      }
+    });
+
+    loadBacklog();
+  </script>
+</body>
+</html>

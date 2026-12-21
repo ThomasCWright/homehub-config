@@ -1,6 +1,6 @@
 # Fedora HomeHub — Living Architecture & Operations Baseline
 
-**Current Baseline:** v6.2 (Updated: 20 December 2026)  
+**Current Baseline:** v6.3 (Updated: 21 December 2026)  
 **Control Plane Host:** `192.168.0.119` — Minisforum UM890 Pro (Fedora, 24/7 native systemd, zero-Docker, living room next to TV)  
 **Compute Worker:** `win-desktop` (Windows 11, on-demand SSH worker)  
 **Configuration Repository:** `/home/thomaswright/homehub-config`
@@ -31,6 +31,8 @@
 | **Task Runner** (Layer 2 — Control) | `olivetin.service`<br>Port `1337` | Binary: `/opt/olivetin/OliveTin`<br>Config: `~/homehub-config/olivetin/config.yaml` | Native Go binary + built webui. Triggers local Fedora maintenance scripts and remote SSH jobs on Windows 11. |
 | **Compute Worker** (Layer 2 — Muscle) | Windows 11 `sshd`<br>Alias: `win-desktop` | Key: `~/.ssh/id_ed25519`<br>Win ACL: `C:\ProgramData\ssh\administrators_authorized_keys` | Passwordless OpenSSH execution (`BatchMode yes`, `ConnectTimeout 4`) for GPU/CPU workloads when desktop is awake. |
 | **Media & DVR** | Jellyfin (`8096`)<br>NextPVR (`8866`) | EPG: `/recordings/epg.xml`<br>Script: `scripts/export-clean-epg.py` | 7-day UK Freeview (`uk-Waltham`) + IPTV guide and DVR recording stack. |
+| **Ollama (Tier 1 LLM)** | `ollama.service`<br>Port `11434` (localhost) | Binary: `/usr/local/bin/ollama`<br>Drop-in: `/etc/systemd/system/ollama.service.d/vulkan.conf` | Native Linux binary with `OLLAMA_VULKAN=1` + `OLLAMA_IGPU_ENABLE=1` (Mesa RADV on Radeon 780M, `qwen2.5:7b` @ 100% GPU, `30m` keep-alive). |
+| **HomeHub Idea Refiner** | `homehub-refiner.service`<br>Port `8099` (via Caddy `/refine/api/*`) | Script: `scripts/refiner-server.py`<br>DB: `~/homehub-config/refiner/sessions.db`<br>Env: `/etc/homehub/refiner.env` | Zero-dependency Python API + SQLite session store bridging Vikunja Backlog cards with Tier 1/Tier 2 Ollama. |
 
 ---
 
@@ -38,7 +40,7 @@
 
 ### 3.1 Caddy Web Server (Port 80)
 * **Systemd Sandbox:** Fedora's `caddy.service` enforces `ProtectHome=true`, blocking reads from `/home`. Active web root is `/var/www/homehub` (SELinux type `httpd_sys_content_t`).
-* **Deployment Workflow:** Edit `~/homehub-config/dashboard/index.html`, then run `~/homehub-config/scripts/deploy-dashboard.sh` to copy assets and run `restorecon`.
+* **Deployment & Routing:** Edit files in `~/homehub-config/dashboard/` (`index.html`, `refine.html`), then run `~/homehub-config/scripts/deploy-dashboard.sh` to copy assets to `/var/www/homehub` and run `restorecon`. Caddy also reverse-proxies `/refine/api/*` to `localhost:8099` (`homehub-refiner.service`).
 
 ### 3.2 OliveTin Task Runner (Port 1337)
 * **Service Unit:** Runs as user `thomaswright` via `/etc/systemd/system/olivetin.service` with `-configdir /home/thomaswright/homehub-config/olivetin`.
@@ -58,6 +60,11 @@
 ### 3.4 Windows 11 Compute Worker (`win-desktop`)
 * **Windows Setup:** Native OpenSSH Server enabled (`Automatic`), Fedora's `ed25519` public key registered in `administrators_authorized_keys` (`Administrators:F` and `SYSTEM:F` ACLs).
 * **SSH Config (`~/.ssh/config`):** Configured with `BatchMode yes` and `ConnectTimeout 4` so OliveTin actions fail fast when the desktop is asleep.
+
+### 3.5 Git-to-Vikunja Hook (.git/hooks/post-commit)
+* **Automated Vikunja Sync (`.git/hooks/post-commit`)**:
+  * Tracked in `scripts/post-commit-vikunja.py` and installed in `.git/hooks/post-commit`.
+  * Commits referencing `[#ID]` automatically log the short commit hash, subject, and modified files to the Vikunja task and advance the card to `Verify` (or `Done` when tagged `[done #ID]`).
 
 ---
 
@@ -83,7 +90,7 @@
 ---
 
 ## 6. Change Log
-
+* **v6.3 (21 Dec 2026):** Deployed native Ollama (`ollama.service`, Vulkan RADV on Radeon 780M), interactive Idea Refiner (`homehub-refiner.service` + `dashboard/refine.html`), and Git `post-commit` Vikunja sync (`scripts/post-commit-vikunja.py`).
 * **v6.2 (20 Dec 2026):** Identified control plane chassis as **Minisforum UM890 Pro** (dual 2.5GbE, USB4, HDMI 2.1, OCuLink, built-in DMIC + USB audio I/O).
 * **v6.1 (20 Dec 2026):** Added Host Hardware Specifications (AMD Ryzen 9 PRO 8945HS, 32 GB DDR5 / 29 GiB usable, Radeon 780M, 814 GiB LUKS NVMe, living-room placement).
 * **v6 (19 Dec 2026):** Deployed 3-layer Control Plane vs. Compute Worker architecture (Caddy port 80 dashboard, native OliveTin port 1337, native Vikunja SQLite port 3456, passwordless OpenSSH dispatch to `win-desktop`).

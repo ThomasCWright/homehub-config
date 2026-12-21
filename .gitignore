@@ -9,3 +9,4 @@ backups/
 *.env
 vikunja/vikunja.db*
 vikunja/files/
+refiner/*.db
