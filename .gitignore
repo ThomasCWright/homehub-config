@@ -12,3 +12,6 @@ vikunja/files/
 refiner/*.db
 
 dialysis/*.db*
+
+*.db-wal
+*.db-shm
