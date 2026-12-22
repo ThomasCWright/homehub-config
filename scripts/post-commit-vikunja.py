@@ -17,6 +17,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -53,13 +54,17 @@ def vikunja_api(base_url: str, token: str, method: str, path: str, payload: dict
             "Content-Type": "application/json",
         },
     )
-    try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            raw = resp.read().decode("utf-8")
-            return json.loads(raw) if raw else {}
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Vikunja {method} {path} -> HTTP {e.code}: {detail}") from e
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read().decode("utf-8")
+                return json.loads(raw) if raw else {}
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", errors="replace")
+            if e.code == 500 and "database is locked" in detail and attempt < 3:
+                time.sleep(0.35 * (attempt + 1))
+                continue
+            raise RuntimeError(f"Vikunja {method} {path} -> HTTP {e.code}: {detail}") from e
 
 
 def find_target_bucket(base_url: str, token: str, project_id: int, force_done: bool) -> tuple[int | None, int | None, bool]:
