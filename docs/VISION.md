@@ -1,7 +1,7 @@
 # Fedora HomeHub — System Vision, Functional Specification & Gap Pipeline
 
 **Document Status:** Active Roadmap (v7 Planning)  
-**Companion Baseline:** `docs/ARCHITECTURE.md` (v6.1)  
+**Companion Baseline:** `docs/ARCHITECTURE.md` (v6.4)  
 **Execution Board:** Vikunja (`http://192.168.0.119:3456`)
 
 ---
@@ -41,7 +41,7 @@
 
 Every item in the **Gap / Next Action** column maps directly to an actionable task in Vikunja.
 
-| Domain | Current State (`ARCHITECTURE.md` v6.1) | Target State (`VISION.md` v7+) | Gap / Closing Action | Vikunja Project |
+| Domain | Current State (`ARCHITECTURE.md` v6.4) | Target State (`VISION.md` v7+) | Gap / Closing Action | Vikunja Project |
 | :--- | :--- | :--- | :--- | :--- |
 
 | **Docs & Governance** | `ARCHITECTURE.md` & `VISION.md` initialized; 5 domain projects created in Vikunja; interactive Go Idea Refiner (`/refine.html` + `/opt/homehub/homehub-refiner` with live SSE token streaming) and Git `post-commit` Vikunja sync deployed. | Complete hardware baselines (including `win-desktop`) and active DoD tracking. | Record `win-desktop` specs when next awake; maintain DoD updates across `ARCHITECTURE.md` and `VISION.md`. | `Meta: HomeHub Governance` |
@@ -49,6 +49,7 @@ Every item in the **Gap / Next Action** column maps directly to an actionable ta
 | **Observability & Backups** | Manual timer/storage checks in OliveTin; local-only `03:30` backups. | Automated push alerts on timer/EPG failure; verified off-site backup copy. | Add systemd `OnFailure=` webhook (ntfy/Discord) for EPG & backup units; configure off-site sync. | `Infra: Core Control Plane` |
 | **Compute Power Lifecycle** | SSH fails fast (`4s`) if `win-desktop` is asleep; manual wake required. | Automated Wake-on-LAN (WoL) before compute dispatch + idle sleep policy. | Create WoL + SSH readiness wrapper script in `scripts/` and wire into OliveTin actions. | `Compute: Windows Worker` |
 | **Voice & Tier 1 Local LLM** | **Phase 3B Active:** Native Ollama (`ollama.service`, `qwen2.5:7b` @ 100% GPU via Mesa RADV Vulkan `OLLAMA_IGPU_ENABLE=1`) deployed on Fedora; **Phase 3A/3C** (USB AEC speakerphone, STT/TTS, voice skills) not yet implemented. | Always-on living-room AEC speakerphone + native STT/TTS + local Ollama (`3B`/`7B`) fallback + parent skills (EPG, Vikunja lists, TV guide fix). | **Phase 3A:** Connect USB AEC speakerphone & test wake-word/STT/TTS.<br>**Phase 3B:** Wire automated Tier 1/Tier 2 voice router (Ollama already live on Fedora).<br>**Phase 3C:** Build EPG Q&A, Vikunja list, and EPG-fix voice skills. | `AI & Voice: Local Assistant` |
+| **Dialysis Timer** | **Completed:** Binary: `/opt/homehub/homehub-dialysis` (built from `cmd/dialysis/main.go`, static CGO_ENABLED=0 Go binary with modernc.org/sqlite); Systemd unit: `homehub-dialysis.service` (localhost:8100); Caddy route: `/dialysis/api/*` -> localhost:8100; Database: `~/homehub-config/dialysis/dialysis.db` (added to scripts/nightly-backup.sh hot-backup list and .gitignore); Frontend: `dashboard/dialysis.html` + featured card on `dashboard/index.html` (high-accessibility elderly-friendly UI showing Next Event Half Time / Finish, countdown in minutes + MM:SS, exact Europe/London HH:MM wall-clock times, and 15-min End Warning banner). | N/A | N/A | N/A |
 
 ---
 

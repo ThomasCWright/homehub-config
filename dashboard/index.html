@@ -42,12 +42,7 @@
       padding: 0.35rem 0.75rem;
       border-radius: 999px;
     }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--green);
-    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
     h2 {
       font-size: 0.85rem;
       text-transform: uppercase;
@@ -71,22 +66,17 @@
       color: inherit;
       transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
     }
-    a.card:hover {
-      background: var(--card-hover);
-      border-color: var(--accent);
-      transform: translateY(-2px);
+    a.card:hover { background: var(--card-hover); border-color: var(--accent); transform: translateY(-2px); }
+    a.card-featured {
+      grid-column: 1 / -1;
+      border: 2px solid var(--accent);
+      padding: 1.6rem;
+      background: linear-gradient(135deg, #1e293b 0%, #0f2942 100%);
     }
-    .card-title {
-      font-size: 1.15rem;
-      font-weight: 600;
-      margin-bottom: 0.35rem;
-      color: var(--text);
-    }
-    .card-desc {
-      font-size: 0.9rem;
-      color: var(--muted);
-      line-height: 1.4;
-    }
+    a.card-featured .card-title { font-size: 1.55rem; font-weight: 800; margin-bottom: 0.45rem; }
+    a.card-featured .card-desc { font-size: 1.1rem; color: #e2e8f0; }
+    .card-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--text); }
+    .card-desc { font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
   </style>
 </head>
 <body>
@@ -94,6 +84,14 @@
     <h1>Fedora HomeHub</h1>
     <div class="status"><span class="dot"></span> Control Plane Online</div>
   </header>
+
+  <h2>Health &amp; Care</h2>
+  <div class="grid">
+    <a class="card card-featured" href="/dialysis.html">
+      <div class="card-title">Dialysis Timer</div>
+      <div id="dialysisLiveSummary" class="card-desc">Open large-print treatment countdown, Half Time &amp; Finish clock</div>
+    </a>
+  </div>
 
   <h2>Media &amp; TV</h2>
   <div class="grid">
@@ -128,6 +126,16 @@
     document.querySelectorAll(".hub-link").forEach(link => {
       link.href = `http://${host}:${link.dataset.port}${link.dataset.path}`;
     });
+    fetch("/dialysis/api/status")
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (!d) return;
+        const el = document.getElementById("dialysisLiveSummary");
+        if (d.status === "running" || d.status === "paused") {
+          el.textContent = `${d.status.toUpperCase()} — Next: ${d.next_event} in ${d.next_event_minutes} min (at ${d.next_event_time}) • Finish at ${d.finish_time}`;
+        }
+      })
+      .catch(() => {});
   </script>
 </body>
 </html>

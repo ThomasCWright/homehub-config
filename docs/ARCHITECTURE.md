@@ -1,6 +1,6 @@
 # Fedora HomeHub — Living Architecture & Operations Baseline
 
-**Current Baseline:** v6.3 (Updated: 21 December 2026)  
+**Current Baseline:** v6.4 (Updated: 22 December 2026)  
 **Control Plane Host:** `192.168.0.119` — Minisforum UM890 Pro (Fedora, 24/7 native systemd, zero-Docker, living room next to TV)  
 **Compute Worker:** `win-desktop` (Windows 11, on-demand SSH worker)  
 **Configuration Repository:** `/home/thomaswright/homehub-config`
@@ -33,6 +33,7 @@
 | **Media & DVR** | Jellyfin (`8096`)<br>NextPVR (`8866`) | EPG: `/recordings/epg.xml`<br>Script: `scripts/export-clean-epg.py` | 7-day UK Freeview (`uk-Waltham`) + IPTV guide and DVR recording stack. |
 | **Ollama (Tier 1 LLM)** | `ollama.service`<br>Port `11434` (localhost) | Binary: `/usr/local/bin/ollama`<br>Drop-in: `/etc/systemd/system/ollama.service.d/vulkan.conf` | Native Linux binary with `OLLAMA_VULKAN=1` + `OLLAMA_IGPU_ENABLE=1` (Mesa RADV on Radeon 780M, `qwen2.5:7b` @ 100% GPU, `30m` keep-alive). |
 | **HomeHub Idea Refiner** | `homehub-refiner.service`<br>Port `8099` (via Caddy `/refine/api/*`) | Binary: `/opt/homehub/homehub-refiner`<br>Source: `cmd/refiner/main.go`<br>DB: `~/homehub-config/refiner/sessions.db`<br>Env: `/etc/homehub/refiner.env` | Static Go binary (`modernc.org/sqlite`) with live SSE token streaming (`/refine/api/session/stream`), `qwen2.5:3b` fast interactive turns, and `qwen2.5:7b` / `14b` spec synthesis. |
+| **Dialysis Timer** | `homehub-dialysis.service`<br>Port `8100` (via Caddy `/dialysis/api/*`) | Binary: `/opt/homehub/homehub-dialysis`<br>Source: `cmd/dialysis/main.go`<br>DB: `~/homehub-config/dialysis/dialysis.db` | Static Go binary (`modernc.org/sqlite`) with live status updates, start, pause, resume, and reset controls. |
 
 ---
 
@@ -40,7 +41,7 @@
 
 ### 3.1 Caddy Web Server (Port 80)
 * **Systemd Sandbox:** Fedora's `caddy.service` enforces `ProtectHome=true`, blocking reads from `/home`. Active web root is `/var/www/homehub` (SELinux type `httpd_sys_content_t`).
-* **Deployment & Routing:** Edit files in `~/homehub-config/dashboard/` (`index.html`, `refine.html`), then run `~/homehub-config/scripts/deploy-dashboard.sh` to copy assets to `/var/www/homehub` and run `restorecon`. Caddy also reverse-proxies `/refine/api/*` to `localhost:8099` (`homehub-refiner.service`).
+* **Deployment & Routing:** Edit files in `~/homehub-config/dashboard/` (`index.html`, `refine.html`, `dialysis.html`), then run `~/homehub-config/scripts/deploy-dashboard.sh` to copy assets to `/var/www/homehub` and run `restorecon`. Caddy also reverse-proxies `/refine/api/*` to `localhost:8099` (`homehub-refiner.service`) and `/dialysis/api/*` to `localhost:8100` (`homehub-dialysis.service`).
 
 ### 3.2 OliveTin Task Runner (Port 1337)
 * **Service Unit:** Runs as user `thomaswright` via `/etc/systemd/system/olivetin.service` with `-configdir /home/thomaswright/homehub-config/olivetin`.
@@ -75,7 +76,7 @@
 | **02:30** | NextPVR Automatic EPG Update | Scans UK Freeview multiplexes `562 MHz` & `586 MHz` at `120s` per frequency + updates IPTV XMLTV. |
 | **03:00** | `export-clean-epg.timer` | Fetches `channel.xmltv.x`, strips illegal XML/C1/replacement chars, escapes raw `&`, verifies `>= 100` programmes, writes `/recordings/epg.xml`. |
 | **03:10** | Jellyfin *Refresh Guide* Task | Ingests sanitized `/recordings/epg.xml` (~26,450 programmes) into Jellyfin Live TV. |
-| **03:30** | `homehub-backup.timer` | Runs `scripts/nightly-backup.sh`: commits config changes to Git and hot-backups NextPVR, Jellyfin, Vikunja (`vikunja.db`), and Refiner (`refiner/sessions.db` + `refiner.env`) to `/mnt/media/backups/homehub`. |
+| **03:30** | `homehub-backup.timer` | Runs `scripts/nightly-backup.sh`: commits config changes to Git and hot-backups NextPVR, Jellyfin, Vikunja (`vikunja.db`), Refiner (`refiner/sessions.db` + `refiner.env`), and Dialysis (`dialysis.db`) to `/mnt/media/backups/homehub`. |
 | **14:00** | `nextpvr-epg-refresh.timer` | Runs `scripts/refresh-epg.py` (authenticates via PIN `0000` and triggers afternoon guide refresh). |
 | **14:10** | `export-clean-epg.timer` | Afternoon XMLTV export and sanitization pass to `/recordings/epg.xml`. |
 | **14:15** | Jellyfin *Refresh Guide* Task | Afternoon Jellyfin guide ingestion. |
@@ -90,7 +91,7 @@
 ---
 
 ## 6. Change Log
-* **v6.4 (22 Dec 2026):** Replaced Python Idea Refiner with static Go binary (`/opt/homehub/homehub-refiner`, `cmd/refiner/main.go`, `modernc.org/sqlite`) adding live SSE token streaming (`/refine/api/session/stream`) and `qwen2.5:3b` fast chat turns.
+* **v6.4 (22 Dec 2026):** Replaced Python Idea Refiner with static Go binary (`/opt/homehub/homehub-refiner`, `cmd/refiner/main.go`, `modernc.org/sqlite`) adding live SSE token streaming (`/refine/api/session/stream`) and `qwen2.5:3b` fast chat turns. Added Dialysis Timer (`homehub-dialysis.service`, `cmd/dialysis/main.go`, `modernc.org/sqlite`) with live status updates, start, pause, resume, and reset controls.
 * **v6.3 (21 Dec 2026):** Deployed native Ollama (`ollama.service`, Vulkan RADV on Radeon 780M), interactive Idea Refiner (`homehub-refiner.service` + `dashboard/refine.html`), and Git `post-commit` Vikunja sync (`scripts/post-commit-vikunja.py`).
 * **v6.2 (20 Dec 2026):** Identified control plane chassis as **Minisforum UM890 Pro** (dual 2.5GbE, USB4, HDMI 2.1, OCuLink, built-in DMIC + USB audio I/O).
 * **v6.1 (20 Dec 2026):** Added Host Hardware Specifications (AMD Ryzen 9 PRO 8945HS, 32 GB DDR5 / 29 GiB usable, Radeon 780M, 814 GiB LUKS NVMe, living-room placement).

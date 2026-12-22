@@ -4,4 +4,7 @@
     handle /refine/api/* {
         reverse_proxy localhost:8099
     }
+    handle /dialysis/api/* {
+        reverse_proxy localhost:8100
+    }
 }

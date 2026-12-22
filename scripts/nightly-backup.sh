@@ -22,6 +22,7 @@ cp -f /etc/systemd/system/export-clean-epg.* "$REPO_DIR/systemd/" 2>/dev/null ||
 cp -f /etc/samba/smb.conf "$REPO_DIR/samba/" 2>/dev/null || true
 mkdir -p "$REPO_DIR/systemd/ollama.service.d" "$REPO_DIR/caddy"
 cp -f /etc/systemd/system/homehub-refiner.service "$REPO_DIR/systemd/" 2>/dev/null || true
+cp -f /etc/systemd/system/homehub-dialysis.service "$REPO_DIR/systemd/" 2>/dev/null || true
 cp -f /etc/systemd/system/ollama.service.d/vulkan.conf "$REPO_DIR/systemd/ollama.service.d/" 2>/dev/null || true
 cp -f /etc/caddy/Caddyfile "$REPO_DIR/caddy/" 2>/dev/null || true
 
@@ -77,6 +78,12 @@ if [ -f "$REPO_DIR/refiner/sessions.db" ]; then
 fi
 cp -f /etc/homehub/refiner.env "$TMP_DB_DIR/refiner/" 2>/dev/null || true
 
+
+# Dialysis Timer: safe hot-backup of dialysis.db
+mkdir -p "$TMP_DB_DIR/dialysis"
+if [ -f "$REPO_DIR/dialysis/dialysis.db" ]; then
+    sqlite3 "$REPO_DIR/dialysis/dialysis.db" ".backup '${TMP_DB_DIR}/dialysis/dialysis.db'"
+fi
 
 # Compress and rotate archives
 tar -czf "${BACKUP_DIR}/homehub-dbs_${TIMESTAMP}.tar.gz" -C "$TMP_DB_DIR" .

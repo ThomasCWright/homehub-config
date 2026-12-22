@@ -10,3 +10,5 @@ backups/
 vikunja/vikunja.db*
 vikunja/files/
 refiner/*.db
+
+dialysis/*.db*
