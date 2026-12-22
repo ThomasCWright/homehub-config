@@ -350,7 +350,7 @@
 
     <div class="toolbar">
       <select id="tierSelect" title="LLM Inference Worker">
-        <option value="local">Tier 1: Fedora 780M (7B)</option>
+        <option value="local">Tier 1: Fedora 780M (3B chat / 7B spec)</option>
         <option value="win">Tier 2: win-desktop (14B)</option>
       </select>
       <button id="refreshBtn" title="Reload Backlog from Vikunja">↻</button>
@@ -569,22 +569,71 @@
       if (!text || !state.activeTask || state.busy) return;
 
       el.chatInput.value = "";
-      setBusy(true, `Thinking (${el.tierSelect.value === "win" ? "win-desktop" : "Fedora Radeon 780M"})...`);
+      const tierLabel = el.tierSelect.value === "win" ? "win-desktop 14B" : "Fedora 780M 3B";
+      setBusy(true, `Streaming (${tierLabel})...`);
+
+      const userDiv = document.createElement("div");
+      userDiv.className = "msg user";
+      userDiv.innerHTML = `<span class="role-label">You</span>${escapeHtml(text)}`;
+      el.messages.appendChild(userDiv);
+
+      const aiDiv = document.createElement("div");
+      aiDiv.className = "msg assistant";
+      aiDiv.innerHTML = `<span class="role-label">HomeHub Architect</span>`;
+      const streamNode = document.createTextNode("");
+      aiDiv.appendChild(streamNode);
+      el.messages.appendChild(aiDiv);
+      el.messages.scrollTop = el.messages.scrollHeight;
 
       try {
-        const data = await apiPost("/refine/api/session/chat", {
-          task_id: state.activeTask.id,
-          message: text,
-          tier: el.tierSelect.value,
+        const res = await fetch("/refine/api/session/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task_id: state.activeTask.id,
+            message: text,
+            tier: el.tierSelect.value,
+          }),
         });
-        renderMessages(data.messages || []);
-        if (data.parked && data.parked.length) {
-          const summary = data.parked.map(p => `#${p.id} "${p.title}"`).join(", ");
-          await loadBacklog();
-          setBusy(false, `Parked new idea(s) in Backlog: ${summary}`);
-        } else {
-          setBusy(false, "Ready");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "";
+        let eventType = "message";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop();
+
+          for (const rawLine of lines) {
+            const line = rawLine.trimEnd();
+            if (line.startsWith("event:")) {
+              eventType = line.slice(6).trim();
+            } else if (line.startsWith("data:")) {
+              const payload = JSON.parse(line.slice(5).trim());
+              if (eventType === "token" && payload.token) {
+                streamNode.nodeValue += payload.token;
+                el.messages.scrollTop = el.messages.scrollHeight;
+              } else if (eventType === "error") {
+                throw new Error(payload.error || "Stream error");
+              } else if (eventType === "done") {
+                renderMessages(payload.messages || []);
+                if (payload.parked && payload.parked.length) {
+                  const summary = payload.parked.map(x => `#${x.id} "${x.title}"`).join(", ");
+                  await loadBacklog();
+                  setBusy(false, `Parked new idea(s) in Backlog: ${summary}`);
+                } else {
+                  setBusy(false, "Ready");
+                }
+              }
+            }
+          }
         }
+        if (state.busy) setBusy(false, "Ready");
         el.chatInput.focus();
       } catch (err) {
         renderMessages([], { type: "error", text: `Chat error: ${err.message}` });

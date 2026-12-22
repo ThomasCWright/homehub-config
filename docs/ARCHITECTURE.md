@@ -32,7 +32,7 @@
 | **Compute Worker** (Layer 2 — Muscle) | Windows 11 `sshd`<br>Alias: `win-desktop` | Key: `~/.ssh/id_ed25519`<br>Win ACL: `C:\ProgramData\ssh\administrators_authorized_keys` | Passwordless OpenSSH execution (`BatchMode yes`, `ConnectTimeout 4`) for GPU/CPU workloads when desktop is awake. |
 | **Media & DVR** | Jellyfin (`8096`)<br>NextPVR (`8866`) | EPG: `/recordings/epg.xml`<br>Script: `scripts/export-clean-epg.py` | 7-day UK Freeview (`uk-Waltham`) + IPTV guide and DVR recording stack. |
 | **Ollama (Tier 1 LLM)** | `ollama.service`<br>Port `11434` (localhost) | Binary: `/usr/local/bin/ollama`<br>Drop-in: `/etc/systemd/system/ollama.service.d/vulkan.conf` | Native Linux binary with `OLLAMA_VULKAN=1` + `OLLAMA_IGPU_ENABLE=1` (Mesa RADV on Radeon 780M, `qwen2.5:7b` @ 100% GPU, `30m` keep-alive). |
-| **HomeHub Idea Refiner** | `homehub-refiner.service`<br>Port `8099` (via Caddy `/refine/api/*`) | Script: `scripts/refiner-server.py`<br>DB: `~/homehub-config/refiner/sessions.db`<br>Env: `/etc/homehub/refiner.env` | Zero-dependency Python API + SQLite session store bridging Vikunja Backlog cards with Tier 1/Tier 2 Ollama. |
+| **HomeHub Idea Refiner** | `homehub-refiner.service`<br>Port `8099` (via Caddy `/refine/api/*`) | Binary: `/opt/homehub/homehub-refiner`<br>Source: `cmd/refiner/main.go`<br>DB: `~/homehub-config/refiner/sessions.db`<br>Env: `/etc/homehub/refiner.env` | Static Go binary (`modernc.org/sqlite`) with live SSE token streaming (`/refine/api/session/stream`), `qwen2.5:3b` fast interactive turns, and `qwen2.5:7b` / `14b` spec synthesis. |
 
 ---
 
@@ -90,6 +90,7 @@
 ---
 
 ## 6. Change Log
+* **v6.4 (22 Dec 2026):** Replaced Python Idea Refiner with static Go binary (`/opt/homehub/homehub-refiner`, `cmd/refiner/main.go`, `modernc.org/sqlite`) adding live SSE token streaming (`/refine/api/session/stream`) and `qwen2.5:3b` fast chat turns.
 * **v6.3 (21 Dec 2026):** Deployed native Ollama (`ollama.service`, Vulkan RADV on Radeon 780M), interactive Idea Refiner (`homehub-refiner.service` + `dashboard/refine.html`), and Git `post-commit` Vikunja sync (`scripts/post-commit-vikunja.py`).
 * **v6.2 (20 Dec 2026):** Identified control plane chassis as **Minisforum UM890 Pro** (dual 2.5GbE, USB4, HDMI 2.1, OCuLink, built-in DMIC + USB audio I/O).
 * **v6.1 (20 Dec 2026):** Added Host Hardware Specifications (AMD Ryzen 9 PRO 8945HS, 32 GB DDR5 / 29 GiB usable, Radeon 780M, 814 GiB LUKS NVMe, living-room placement).
