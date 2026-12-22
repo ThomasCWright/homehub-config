@@ -129,7 +129,7 @@ def main():
             vikunja_api(base_url, token, "PUT", f"/tasks/{task_id}/comments", {"comment": comment_body})
 
             if is_done_bucket:
-                vikunja_api(base_url, token, "POST", f"/tasks/{task_id}", {"done": True})
+                vikunja_api(base_url, token, "POST", f"/tasks/{task_id}", {"title": task["title"], "project_id": pid, "done": True})
 
             if view_id and target_bucket_id:
                 vikunja_api(
