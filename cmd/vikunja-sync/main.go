@@ -1,0 +1,451 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const defaultEnvPath = "/etc/homehub/refiner.env"
+
+type Client struct {
+	BaseURL string
+	Token   string
+	HTTP    *http.Client
+}
+
+type Project struct {
+	ID    int    `json:"id"`
+	Title string `json:"title"`
+}
+
+type View struct {
+	ID       int    `json:"id"`
+	Title    string `json:"title"`
+	ViewKind string `json:"view_kind"`
+}
+
+type Bucket struct {
+	ID    int         `json:"id"`
+	Title string      `json:"title"`
+	Tasks []TaskBrief `json:"tasks"`
+}
+
+type TaskBrief struct {
+	ID          int    `json:"id"`
+	Index       int    `json:"index"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Done        bool   `json:"done"`
+	ProjectID   int    `json:"project_id"`
+}
+
+func loadEnv(path string) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	for _, rawLine := range strings.Split(string(data), "\n") {
+		line := strings.TrimSpace(rawLine)
+		if line == "" || strings.HasPrefix(line, "#") || !strings.Contains(line, "=") {
+			continue
+		}
+		parts := strings.SplitN(line, "=", 2)
+		k := strings.TrimSpace(parts[0])
+		v := strings.Trim(strings.TrimSpace(parts[1]), `"'`)
+		if os.Getenv(k) == "" {
+			_ = os.Setenv(k, v)
+		}
+	}
+}
+
+func newClient() (*Client, error) {
+	loadEnv(defaultEnvPath)
+	baseURL := strings.TrimRight(os.Getenv("VIKUNJA_URL"), "/")
+	token := os.Getenv("VIKUNJA_TOKEN")
+	if baseURL == "" || token == "" {
+		return nil, fmt.Errorf("VIKUNJA_URL or VIKUNJA_TOKEN missing in %s or env", defaultEnvPath)
+	}
+	return &Client{
+		BaseURL: baseURL,
+		Token:   token,
+		HTTP:    &http.Client{Timeout: 15 * time.Second},
+	}, nil
+}
+
+func (c *Client) do(method, path string, payload any, out any) error {
+	var bodyBytes []byte
+	if payload != nil {
+		var err error
+		bodyBytes, err = json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+	}
+	url := c.BaseURL + path
+	for attempt := 0; attempt < 4; attempt++ {
+		var bodyReader io.Reader
+		if bodyBytes != nil {
+			bodyReader = bytes.NewReader(bodyBytes)
+		}
+		req, err := http.NewRequest(method, url, bodyReader)
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Authorization", "Bearer "+c.Token)
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, err := c.HTTP.Do(req)
+		if err != nil {
+			return err
+		}
+		raw, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+
+		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+			if out != nil && len(raw) > 0 {
+				return json.Unmarshal(raw, out)
+			}
+			return nil
+		}
+		detail := string(raw)
+		if resp.StatusCode == 500 && strings.Contains(detail, "database is locked") && attempt < 3 {
+			time.Sleep(time.Duration(350*(attempt+1)) * time.Millisecond)
+			continue
+		}
+		return fmt.Errorf("Vikunja %s %s -> HTTP %d: %s", method, path, resp.StatusCode, detail)
+	}
+	return fmt.Errorf("Vikunja %s %s -> failed after retries", method, path)
+}
+
+func (c *Client) getKanbanBuckets(projectID int) (int, []Bucket, error) {
+	var views []View
+	if err := c.do("GET", fmt.Sprintf("/projects/%d/views", projectID), nil, &views); err != nil {
+		return 0, nil, err
+	}
+	var viewID int
+	for _, v := range views {
+		if v.ViewKind == "kanban" {
+			viewID = v.ID
+			break
+		}
+	}
+	if viewID == 0 {
+		return 0, nil, fmt.Errorf("no kanban view for project %d", projectID)
+	}
+	var buckets []Bucket
+	if err := c.do("GET", fmt.Sprintf("/projects/%d/views/%d/tasks", projectID, viewID), nil, &buckets); err != nil {
+		return viewID, nil, err
+	}
+	return viewID, buckets, nil
+}
+
+// resolveTask accepts "inbox#8", "meta#3", or plain "8" (global ID) and returns (globalTaskID, projectTitle, bucketTitle).
+func (c *Client) resolveTask(ref string) (int, string, string, error) {
+	ref = strings.TrimSpace(ref)
+	if strings.Contains(ref, "#") && !strings.HasPrefix(ref, "#") {
+		parts := strings.SplitN(ref, "#", 2)
+		projQuery := strings.ToLower(strings.TrimSpace(parts[0]))
+		idx, err := strconv.Atoi(strings.TrimSpace(parts[1]))
+		if err != nil {
+			return 0, "", "", fmt.Errorf("invalid task index in %q", ref)
+		}
+		var projects []Project
+		if err := c.do("GET", "/projects", nil, &projects); err != nil {
+			return 0, "", "", err
+		}
+		for _, p := range projects {
+			if p.ID <= 0 || !strings.Contains(strings.ToLower(p.Title), projQuery) {
+				continue
+			}
+			_, buckets, err := c.getKanbanBuckets(p.ID)
+			if err != nil {
+				continue
+			}
+			for _, b := range buckets {
+				for _, t := range b.Tasks {
+					if t.Index == idx {
+						return t.ID, p.Title, b.Title, nil
+					}
+				}
+			}
+		}
+		return 0, "", "", fmt.Errorf("task %q not found", ref)
+	}
+
+	globalID, err := strconv.Atoi(strings.TrimPrefix(ref, "#"))
+	if err != nil {
+		return 0, "", "", fmt.Errorf("invalid task reference %q", ref)
+	}
+	var task TaskBrief
+	if err := c.do("GET", fmt.Sprintf("/tasks/%d", globalID), nil, &task); err != nil {
+		return 0, "", "", err
+	}
+	var proj Project
+	_ = c.do("GET", fmt.Sprintf("/projects/%d", task.ProjectID), nil, &proj)
+	bucketName := "Unknown"
+	if _, buckets, err := c.getKanbanBuckets(task.ProjectID); err == nil {
+		for _, b := range buckets {
+			for _, t := range b.Tasks {
+				if t.ID == globalID {
+					bucketName = b.Title
+					break
+				}
+			}
+		}
+	}
+	return globalID, proj.Title, bucketName, nil
+}
+
+func gitOutput(args ...string) (string, error) {
+	cmd := exec.Command("git", args...)
+	out, err := cmd.Output()
+	return strings.TrimSpace(string(out)), err
+}
+
+func cmdCommit(c *Client) error {
+	commitMsg, err := gitOutput("log", "-1", "--pretty=%B")
+	if err != nil {
+		return err
+	}
+	// Matches [#8], [done #8], [inbox#8], [done inbox#8], [verify meta#3]
+	re := regexp.MustCompile(`(?i)\[(?:(done|verify)\s+)?([a-z0-9_-]*#\d+)\]`)
+	matches := re.FindAllStringSubmatch(commitMsg, -1)
+	if len(matches) == 0 {
+		return nil
+	}
+
+	shortHash, _ := gitOutput("log", "-1", "--pretty=%h")
+	fullHash, _ := gitOutput("log", "-1", "--pretty=%H")
+	subject, _ := gitOutput("log", "-1", "--pretty=%s")
+	filesRaw, _ := gitOutput("diff-tree", "--no-commit-id", "--name-only", "-r", fullHash)
+
+	var fileLines []string
+	for _, f := range strings.Split(filesRaw, "\n") {
+		if strings.TrimSpace(f) != "" {
+			fileLines = append(fileLines, fmt.Sprintf("- `%s`", f))
+		}
+	}
+	filesMD := "- *(no file changes)*"
+	if len(fileLines) > 0 {
+		filesMD = strings.Join(fileLines, "\n")
+	}
+
+	tasks := make(map[int]bool)
+	labels := make(map[int]string)
+	hasGlobalDone := strings.Contains(strings.ToLower(commitMsg), "[done")
+	for _, m := range matches {
+		ref := m[2]
+		globalID, _, _, err := c.resolveTask(ref)
+		if err != nil {
+			fmt.Printf("[vikunja-sync] Warning: could not resolve %s: %v\n", ref, err)
+			continue
+		}
+		isDone := strings.EqualFold(m[1], "done") || hasGlobalDone
+		tasks[globalID] = tasks[globalID] || isDone
+		labels[globalID] = ref
+	}
+
+	for taskID, forceDone := range tasks {
+		var rawTask map[string]any
+		if err := c.do("GET", fmt.Sprintf("/tasks/%d", taskID), nil, &rawTask); err != nil {
+			fmt.Printf("[vikunja-sync] Warning: failed to fetch #%d: %v\n", taskID, err)
+			continue
+		}
+		pid := int(rawTask["project_id"].(float64))
+		viewID, buckets, err := c.getKanbanBuckets(pid)
+		if err != nil {
+			continue
+		}
+
+		var doneID, verifyID int
+		for _, b := range buckets {
+			t := strings.ToLower(strings.TrimSpace(b.Title))
+			if strings.Contains(t, "done") || strings.Contains(t, "complete") {
+				doneID = b.ID
+			}
+			if strings.Contains(t, "verify") {
+				verifyID = b.ID
+			}
+		}
+
+		targetID := verifyID
+		isDoneBucket := false
+		if forceDone || verifyID == 0 {
+			targetID = doneID
+			isDoneBucket = true
+		}
+
+		stageLabel := "Verify & Document"
+		if isDoneBucket {
+			stageLabel = "Done"
+		}
+
+		comment := fmt.Sprintf("**Git Commit `%s`** — %s\n\n**Changed files:**\n%s\n\nCard moved to **%s**.", shortHash, subject, filesMD, stageLabel)
+		_ = c.do("PUT", fmt.Sprintf("/tasks/%d/comments", taskID), map[string]string{"comment": comment}, nil)
+
+		if isDoneBucket {
+			rawTask["done"] = true
+			_ = c.do("POST", fmt.Sprintf("/tasks/%d", taskID), rawTask, nil)
+		}
+		if viewID != 0 && targetID != 0 {
+			_ = c.do("POST", fmt.Sprintf("/projects/%d/views/%d/buckets/%d/tasks", pid, viewID, targetID), map[string]int{"task_id": taskID}, nil)
+		}
+		fmt.Printf("[vikunja-sync] Updated %s (id:%d) -> %s (commit %s)\n", labels[taskID], taskID, stageLabel, shortHash)
+	}
+	return nil
+}
+
+func cmdPull(c *Client, ref string) error {
+	globalID, projTitle, bucketName, err := c.resolveTask(ref)
+	if err != nil {
+		return err
+	}
+	var task TaskBrief
+	if err := c.do("GET", fmt.Sprintf("/tasks/%d", globalID), nil, &task); err != nil {
+		return err
+	}
+	out := map[string]any{
+		"ref":         fmt.Sprintf("%s#%d", projTitle, task.Index),
+		"global_id":   task.ID,
+		"index":       task.Index,
+		"title":       task.Title,
+		"description": task.Description,
+		"done":        task.Done,
+		"project":     projTitle,
+		"bucket":      bucketName,
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	return enc.Encode(out)
+}
+
+func cmdPush(c *Client, ref, bucketKeyword, comment string) error {
+	globalID, projTitle, _, err := c.resolveTask(ref)
+	if err != nil {
+		return err
+	}
+	var rawTask map[string]any
+	if err := c.do("GET", fmt.Sprintf("/tasks/%d", globalID), nil, &rawTask); err != nil {
+		return err
+	}
+	pid := int(rawTask["project_id"].(float64))
+	viewID, buckets, err := c.getKanbanBuckets(pid)
+	if err != nil {
+		return err
+	}
+
+	kw := strings.ToLower(strings.TrimSpace(bucketKeyword))
+	var target *Bucket
+	for i := range buckets {
+		if strings.Contains(strings.ToLower(buckets[i].Title), kw) {
+			target = &buckets[i]
+			break
+		}
+	}
+	if target == nil {
+		return fmt.Errorf("no bucket matching %q in %s", bucketKeyword, projTitle)
+	}
+
+	if err := c.do("POST", fmt.Sprintf("/projects/%d/views/%d/buckets/%d/tasks", pid, viewID, target.ID), map[string]int{"task_id": globalID}, nil); err != nil {
+		return err
+	}
+
+	if strings.Contains(kw, "done") {
+		rawTask["done"] = true
+		_ = c.do("POST", fmt.Sprintf("/tasks/%d", globalID), rawTask, nil)
+	}
+	if strings.TrimSpace(comment) != "" {
+		_ = c.do("PUT", fmt.Sprintf("/tasks/%d/comments", globalID), map[string]string{"comment": comment}, nil)
+	}
+	fmt.Printf("[vikunja-sync] Moved %s (id:%d) -> %s\n", ref, globalID, target.Title)
+	return nil
+}
+
+func cmdBoard(c *Client) error {
+	var projects []Project
+	if err := c.do("GET", "/projects", nil, &projects); err != nil {
+		return err
+	}
+	for _, p := range projects {
+		if p.ID <= 0 {
+			continue
+		}
+		_, buckets, err := c.getKanbanBuckets(p.ID)
+		if err != nil {
+			continue
+		}
+		for _, b := range buckets {
+			bt := strings.ToLower(b.Title)
+			if strings.Contains(bt, "ready") || strings.Contains(bt, "progress") || strings.Contains(bt, "verify") {
+				for _, t := range b.Tasks {
+					if !t.Done {
+						fmt.Printf("%-26s [%-17s] %s\n", fmt.Sprintf("%s#%d", p.Title, t.Index), b.Title, t.Title)
+					}
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Println("Usage: vikunja-sync [commit | pull REF | push REF BUCKET [COMMENT] | board]")
+		os.Exit(1)
+	}
+	c, err := newClient()
+	if err != nil {
+		if os.Args[1] == "commit" {
+			fmt.Printf("[vikunja-sync] Skipping: %v\n", err)
+			return
+		}
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
+
+	switch os.Args[1] {
+	case "commit":
+		if err := cmdCommit(c); err != nil {
+			fmt.Printf("[vikunja-sync] Warning: %v\n", err)
+		}
+	case "pull":
+		if len(os.Args) < 3 {
+			fmt.Fprintln(os.Stderr, "Usage: vikunja-sync pull REF (e.g. inbox#8)")
+			os.Exit(1)
+		}
+		if err := cmdPull(c, os.Args[2]); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "push":
+		if len(os.Args) < 4 {
+			fmt.Fprintln(os.Stderr, "Usage: vikunja-sync push REF BUCKET [COMMENT]")
+			os.Exit(1)
+		}
+		comment := ""
+		if len(os.Args) >= 5 {
+			comment = strings.Join(os.Args[4:], " ")
+		}
+		if err := cmdPush(c, os.Args[2], os.Args[3], comment); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "board":
+		if err := cmdBoard(c); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	default:
+		fmt.Fprintf(os.Stderr, "Unknown subcommand: %s\n", os.Args[1])
+		os.Exit(1)
+	}
+}

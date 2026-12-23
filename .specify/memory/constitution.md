@@ -1,3 +1,9 @@
+---
+name: HomeHub Constitution
+description: Core architectural rules for Fedora HomeHub
+alwaysApply: true
+---
+
 # Fedora HomeHub Engineering Constitution (v6.4 Baseline)
 
 ## 1. Zero-Docker & Native Execution
@@ -23,5 +29,9 @@
 - **Tier 2 (On-Demand):** `win-desktop` via passwordless SSH (`BatchMode yes`, `ConnectTimeout 4`). Always implement graceful local fallbacks when `win-desktop` is asleep.
 
 ## 6. Documentation & Vikunja Traceability
-- Every feature must reference a Vikunja task ID (`[#ID]`) in Git commits to trigger `scripts/post-commit-vikunja.py`.
+- Every feature must reference a Vikunja task ID (`[project#index] (e.g., [inbox#8] or [done inbox#8])`) in Git commits to trigger `scripts/post-commit-vikunja.py`.
 - A task is only **Done** when `docs/ARCHITECTURE.md` and `docs/VISION.md` are updated to reflect the new baseline.
+
+## 7. Continue Agent File-Writing Rules
+- When generating or updating `spec.md`, `plan.md`, or `tasks.md`, **always overwrite the entire file** using `create_new_file` (never leave old template placeholders behind, and never use partial diffs on template files).
+- If outputting a Markdown document in chat, wrap the **entire document** in a single `~~~~markdown` fence (4 tildes) so internal triple-backtick code blocks never prematurely close the fence.
