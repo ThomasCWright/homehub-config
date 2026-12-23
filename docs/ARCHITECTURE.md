@@ -98,3 +98,17 @@
 * **v6 (19 Dec 2026):** Deployed 3-layer Control Plane vs. Compute Worker architecture (Caddy port 80 dashboard, native OliveTin port 1337, native Vikunja SQLite port 3456, passwordless OpenSSH dispatch to `win-desktop`).
 * **v5 (Dec 2026):** Hardened EPG pipeline (`02:30` DVB scan, `export-clean-epg.timer`, ampersand escaping, `<100` programme guard).
 * **v1-v4 (Prior Baseline):** Initial Fedora host setup, NextPVR DVB-T/T2 & IPTV backend, Jellyfin Live TV/DVR, and `03:30` system backups.
+
+---
+
+## Local AI & Spec-Driven Workflow Update (v6.5)
+
+### Compute Nodes
+- **Tier 1 (Always-On Control Plane):** Fedora (`192.168.0.119`, Ryzen 9 PRO 8945HS / Radeon 780M) running native `ollama.service` bound to `0.0.0.0:11434` (`qwen2.5:7b`, `qwen2.5:3b`, `qwen2.5-coder:3b`).
+- **Tier 2 (On-Demand Heavy Worker):** `DAW` (`win-desktop`, RTX 4070 SUPER 12 GB VRAM) running native Ollama on port `11434` (`qwen2.5:14b` for Spec Kit Agent planning, `qwen2.5-coder:14b` for code edits).
+
+### Spec Kit & Bi-Directional Vikunja Sync (`vikunja-sync`)
+- **Zero-Python Spec Kit:** `.specify/` (templates, Bash scripts, `memory/constitution.md`) paired with `.continue/prompts/` (`specify`, `clarify`, `plan`, `tasks`, `implement`) and `.continue/rules/homehub-constitution.md` inside VS Code Continue.
+- **Static Go CLI (`/opt/homehub/vikunja-sync`):** Compiled from `cmd/vikunja-sync/main.go` (`CGO_ENABLED=0`, standard library only), replacing the legacy `scripts/post-commit-vikunja.py` script.
+  - `vikunja-sync commit`: Invoked by `.git/hooks/post-commit`; parses composite `[project#index]` and `[done project#index]` tags to append commit summaries and move Vikunja Kanban cards (`Verify & Document` or `Done`).
+  - `vikunja-sync pull <project#index>` / `push <project#index> <bucket> [comment]` / `board`: Keeps Vikunja Kanban columns and Spec Kit slash commands synced bi-directionally.
