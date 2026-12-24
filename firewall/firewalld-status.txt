@@ -14,3 +14,4 @@ FedoraWorkstation (default, active)
   source-ports: 
   icmp-blocks: 
   rich rules: 
+	rule family="ipv4" source address="192.168.0.0/24" port port="11434" protocol="tcp" accept
