@@ -397,9 +397,48 @@ func cmdBoard(c *Client) error {
 	return nil
 }
 
+func cmdCreate(c *Client, parentRef, title, desc string) error {
+	parentGlobalID, projTitle, _, err := c.resolveTask(parentRef)
+	if err != nil {
+		return err
+	}
+	var parentTask TaskBrief
+	if err := c.do("GET", fmt.Sprintf("/tasks/%d", parentGlobalID), nil, &parentTask); err != nil {
+		return err
+	}
+	pid := parentTask.ProjectID
+
+	var created TaskBrief
+	payload := map[string]any{
+		"title":       title,
+		"description": desc,
+	}
+	if err := c.do("PUT", fmt.Sprintf("/projects/%d/tasks", pid), payload, &created); err != nil {
+		return err
+	}
+
+	rel := map[string]any{
+		"other_task_id": parentGlobalID,
+		"relation_kind": "parenttask",
+	}
+	_ = c.do("PUT", fmt.Sprintf("/tasks/%d/relations", created.ID), rel, nil)
+
+	if viewID, buckets, err := c.getKanbanBuckets(pid); err == nil {
+		for _, b := range buckets {
+			if strings.Contains(strings.ToLower(b.Title), "ready") {
+				_ = c.do("POST", fmt.Sprintf("/projects/%d/views/%d/buckets/%d/tasks", pid, viewID, b.ID), map[string]int{"task_id": created.ID}, nil)
+				break
+			}
+		}
+	}
+
+	fmt.Printf("Created %s#%d (id:%d) under %s -> Ready: %s\n", projTitle, created.Index, created.ID, parentRef, title)
+	return nil
+}
+
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("Usage: vikunja-sync [commit | pull REF | push REF BUCKET [COMMENT] | board]")
+		fmt.Println("Usage: vikunja-sync [commit | pull REF | push REF BUCKET [COMMENT] | create PARENT_REF TITLE [DESC] | board]")
 		os.Exit(1)
 	}
 	c, err := newClient()
@@ -436,6 +475,19 @@ func main() {
 			comment = strings.Join(os.Args[4:], " ")
 		}
 		if err := cmdPush(c, os.Args[2], os.Args[3], comment); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "create":
+		if len(os.Args) < 4 {
+			fmt.Fprintln(os.Stderr, "Usage: vikunja-sync create PARENT_REF TITLE [DESCRIPTION]")
+			os.Exit(1)
+		}
+		desc := ""
+		if len(os.Args) >= 5 {
+			desc = strings.Join(os.Args[4:], " ")
+		}
+		if err := cmdCreate(c, os.Args[2], os.Args[3], desc); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
 		}

@@ -35,3 +35,13 @@ alwaysApply: true
 ## 7. Continue Agent File-Writing Rules
 - When generating or updating `spec.md`, `plan.md`, or `tasks.md`, **always overwrite the entire file** using `create_new_file` (never leave old template placeholders behind, and never use partial diffs on template files).
 - If outputting a Markdown document in chat, wrap the **entire document** in a single `~~~~markdown` fence (4 tildes) so internal triple-backtick code blocks never prematurely close the fence.
+
+## 8. Anti-Hallucination & Grounding Rules
+- **Verify Before Referencing:** Never guess file paths, `.git` internals, or third-party Go packages. Only reference files you have explicitly read or confirmed exist.
+- **Standard Library First:** In Go, use ONLY the Go standard library unless an external module is already present in `go.mod`. Never invent `https://github.com...` imports.
+- **No Stubs or Placeholders:** Never write `// TODO` or `// Implement logic here` comments. Write complete, compilable implementations or ask for clarification first.
+
+## 8. Anti-Hallucination & Atomic Ticket Rules
+- **Verify Before Referencing:** Never guess file paths, `.git` internals, or third-party Go packages. Only reference files you have explicitly read or confirmed exist.
+- **Standard Library First:** In Go, use ONLY the Go standard library unless an external module is already present in `go.mod`.
+- **No Stubs or Placeholders:** Never write `// TODO` or `// Implement logic here` comments. Write complete, compilable code for the single active Vikunja ticket.
