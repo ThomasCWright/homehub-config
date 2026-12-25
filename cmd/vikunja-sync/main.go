@@ -150,7 +150,7 @@ func (c *Client) getKanbanBuckets(projectID int) (int, []Bucket, error) {
 
 // resolveTask accepts "inbox#8", "meta#3", or plain "8" (global ID) and returns (globalTaskID, projectTitle, bucketTitle).
 func (c *Client) resolveTask(ref string) (int, string, string, error) {
-	ref = strings.TrimSpace(ref)
+	ref = strings.Trim(strings.TrimSpace(ref), "[]\"'")
 	if strings.Contains(ref, "#") && !strings.HasPrefix(ref, "#") {
 		parts := strings.SplitN(ref, "#", 2)
 		projQuery := strings.ToLower(strings.TrimSpace(parts[0]))
@@ -491,6 +491,16 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
 		}
+	case "http-mcp":
+		if err := cmdHTTPMCP(c, "0.0.0.0:3457"); err != nil {
+			fmt.Fprintf(os.Stderr, "HTTP MCP Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "mcp":
+		if err := cmdMCP(c); err != nil {
+			fmt.Fprintf(os.Stderr, "MCP Error: %v\n", err)
+			os.Exit(1)
+		}
 	case "board":
 		if err := cmdBoard(c); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -500,4 +510,84 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Unknown subcommand: %s\n", os.Args[1])
 		os.Exit(1)
 	}
+}
+
+func cmdProjects(c *Client) error {
+	var projects []Project
+	if err := c.do("GET", "/projects", nil, &projects); err != nil {
+		return err
+	}
+	for _, p := range projects {
+		if p.ID > 0 {
+			fmt.Printf("id=%-3d title=%q\n", p.ID, p.Title)
+		}
+	}
+	return nil
+}
+
+func cmdCreateProject(c *Client, title, parentProjectQuery string) error {
+	payload := map[string]any{"title": title}
+	if strings.TrimSpace(parentProjectQuery) != "" {
+		var projects []Project
+		if err := c.do("GET", "/projects", nil, &projects); err == nil {
+			q := strings.ToLower(strings.TrimSpace(parentProjectQuery))
+			for _, p := range projects {
+				if p.ID > 0 && strings.Contains(strings.ToLower(p.Title), q) {
+					payload["parent_project_id"] = p.ID
+					break
+				}
+			}
+		}
+	}
+
+	var created Project
+	if err := c.do("PUT", "/projects", payload, &created); err != nil {
+		return err
+	}
+	if viewID, buckets, err := c.getKanbanBuckets(created.ID); err == nil {
+		existing := make(map[string]bool)
+		for _, b := range buckets {
+			existing[strings.ToLower(strings.TrimSpace(b.Title))] = true
+		}
+		for _, col := range []string{"Backlog", "Ready", "In Progress", "Verify & Document", "Done"} {
+			if !existing[strings.ToLower(col)] {
+				_ = c.do("PUT", fmt.Sprintf("/projects/%d/views/%d/buckets", created.ID, viewID), map[string]any{"title": col}, nil)
+			}
+		}
+	}
+	fmt.Printf("Created project id=%d title=%q (parent=%q)\n", created.ID, created.Title, parentProjectQuery)
+	return nil
+}
+
+func cmdMoveProject(c *Client, ref, targetProjectQuery string) error {
+	globalID, _, _, err := c.resolveTask(ref)
+	if err != nil {
+		return err
+	}
+	var projects []Project
+	if err := c.do("GET", "/projects", nil, &projects); err != nil {
+		return err
+	}
+	q := strings.ToLower(strings.TrimSpace(targetProjectQuery))
+	var targetProj *Project
+	for i := range projects {
+		if projects[i].ID > 0 && strings.Contains(strings.ToLower(projects[i].Title), q) {
+			targetProj = &projects[i]
+			break
+		}
+	}
+	if targetProj == nil {
+		return fmt.Errorf("no project matching %q", targetProjectQuery)
+	}
+	var rawTask map[string]any
+	if err := c.do("GET", fmt.Sprintf("/tasks/%d", globalID), nil, &rawTask); err != nil {
+		return err
+	}
+	rawTask["project_id"] = targetProj.ID
+	var updated TaskBrief
+	if err := c.do("POST", fmt.Sprintf("/tasks/%d", globalID), rawTask, nil); err != nil {
+		return err
+	}
+	fmt.Printf("Moved %s (id:%d) -> %s#%d\n", ref, globalID, targetProj.Title, updated.Index)
+	return nil
 }

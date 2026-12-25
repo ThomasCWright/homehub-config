@@ -1,0 +1,9 @@
+/home/thomaswright/homehub-config/scripts/export-clean-epg.py
+/home/thomaswright/homehub-config/scripts/refiner-server.py
+/home/thomaswright/homehub-config/scripts/refresh-epg.py
+/home/thomaswright/homehub-config/systemd/export-clean-epg.service
+/home/thomaswright/homehub-config/systemd/homehub-dialysis.service
+/home/thomaswright/homehub-config/systemd/homehub-refiner.service
+/home/thomaswright/homehub-config/systemd/nextpvr-epg-refresh.service
+/home/thomaswright/homehub-config/systemd/olivetin.service
+/home/thomaswright/homehub-config/systemd/vikunja.service

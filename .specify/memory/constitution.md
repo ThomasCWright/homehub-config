@@ -45,3 +45,4 @@ alwaysApply: true
 - **Verify Before Referencing:** Never guess file paths, `.git` internals, or third-party Go packages. Only reference files you have explicitly read or confirmed exist.
 - **Standard Library First:** In Go, use ONLY the Go standard library unless an external module is already present in `go.mod`.
 - **No Stubs or Placeholders:** Never write `// TODO` or `// Implement logic here` comments. Write complete, compilable code for the single active Vikunja ticket.
+- **Instant File Writes:** Always write `.md` files (`spec.md`, `plan.md`, `tasks.md`) directly via the `workspace_write` MCP tool—never output Markdown blocks expecting the user to click `Apply`.
