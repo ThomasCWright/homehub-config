@@ -83,6 +83,24 @@ func mcpToolsList() []map[string]any {
 			"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
 		},
 		{
+			"name":        "vikunja_list",
+			"description": "List all tasks in a specific Vikunja project (e.g. 'Inbox') across all buckets including Backlog.",
+			"inputSchema": map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"project": map[string]any{
+						"type":        "string",
+						"description": "Project title (e.g. 'Inbox') or project ID",
+					},
+					"bucket": map[string]any{
+						"type":        "string",
+						"description": "Optional Kanban bucket filter (Backlog, Ready, In Progress, Verify & Document, Done)",
+					},
+				},
+				"required": []string{"project"},
+			},
+		},
+		{
 			"name":        "vikunja_pull",
 			"description": "Fetch full details (title, description, project, bucket) for a Vikunja ticket ref like inbox#3.",
 			"inputSchema": map[string]any{
@@ -200,6 +218,10 @@ func handleRPC(c *Client, req rpcRequest) *rpcResponse {
 			textOut, callErr = captureStdout(func() error { return cmdMoveProject(c, ref, proj) })
 		case "vikunja_board":
 			textOut, callErr = captureStdout(func() error { return cmdBoard(c) })
+		case "vikunja_list":
+			project, _ := params.Arguments["project"].(string)
+			bucket, _ := params.Arguments["bucket"].(string)
+			textOut, callErr = captureStdout(func() error { return cmdList(c, project, bucket) })
 		case "vikunja_pull":
 			ref, _ := params.Arguments["ref"].(string)
 			textOut, callErr = captureStdout(func() error { return cmdPull(c, ref) })

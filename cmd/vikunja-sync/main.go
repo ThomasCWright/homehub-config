@@ -397,6 +397,54 @@ func cmdBoard(c *Client) error {
 	return nil
 }
 
+func cmdList(c *Client, projectQuery, bucketQuery string) error {
+	var projects []Project
+	if err := c.do("GET", "/projects", nil, &projects); err != nil {
+		return err
+	}
+
+	pq := strings.ToLower(strings.TrimSpace(projectQuery))
+	bq := strings.ToLower(strings.TrimSpace(bucketQuery))
+
+	var matched []Project
+	for _, p := range projects {
+		if p.ID <= 0 {
+			continue
+		}
+		if pq == "" || strings.Contains(strings.ToLower(p.Title), pq) || strconv.Itoa(p.ID) == pq {
+			matched = append(matched, p)
+		}
+	}
+	if len(matched) == 0 {
+		return fmt.Errorf("no project matching %q", projectQuery)
+	}
+
+	count := 0
+	for _, p := range matched {
+		_, buckets, err := c.getKanbanBuckets(p.ID)
+		if err != nil {
+			continue
+		}
+		for _, b := range buckets {
+			bt := strings.ToLower(b.Title)
+			if bq != "" && !strings.Contains(bt, bq) {
+				continue
+			}
+			for _, t := range b.Tasks {
+				if bq == "" && t.Done {
+					continue
+				}
+				fmt.Printf("%-26s [%-17s] %s\n", fmt.Sprintf("%s#%d", p.Title, t.Index), b.Title, t.Title)
+				count++
+			}
+		}
+	}
+	if count == 0 {
+		fmt.Printf("No tasks found in %q\n", projectQuery)
+	}
+	return nil
+}
+
 func cmdCreate(c *Client, parentRef, title, desc string) error {
 	parentGlobalID, projTitle, _, err := c.resolveTask(parentRef)
 	if err != nil {
@@ -506,6 +554,19 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
 		}
+	case "list":
+		proj := "Inbox"
+		bucket := ""
+		if len(os.Args) >= 3 {
+			proj = os.Args[2]
+		}
+		if len(os.Args) >= 4 {
+			bucket = os.Args[3]
+		}
+		if err := cmdList(c, proj, bucket); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}	
 	default:
 		fmt.Fprintf(os.Stderr, "Unknown subcommand: %s\n", os.Args[1])
 		os.Exit(1)
