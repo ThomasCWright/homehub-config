@@ -23,8 +23,9 @@ type Client struct {
 }
 
 type Project struct {
-	ID    int    `json:"id"`
-	Title string `json:"title"`
+	ID              int    `json:"id"`
+	Title           string `json:"title"`
+	ParentProjectID int    `json:"parent_project_id"`
 }
 
 type View struct {
@@ -578,9 +579,20 @@ func cmdProjects(c *Client) error {
 	if err := c.do("GET", "/projects", nil, &projects); err != nil {
 		return err
 	}
+	titlesByID := make(map[int]string)
 	for _, p := range projects {
 		if p.ID > 0 {
-			fmt.Printf("id=%-3d title=%q\n", p.ID, p.Title)
+			titlesByID[p.ID] = p.Title
+		}
+	}
+	for _, p := range projects {
+		if p.ID <= 0 {
+			continue
+		}
+		if p.ParentProjectID > 0 {
+			fmt.Printf("id=%-3d title=%q parent_id=%d (%q)\n", p.ID, p.Title, p.ParentProjectID, titlesByID[p.ParentProjectID])
+		} else {
+			fmt.Printf("id=%-3d title=%q (root)\n", p.ID, p.Title)
 		}
 	}
 	return nil
@@ -631,24 +643,77 @@ func cmdMoveProject(c *Client, ref, targetProjectQuery string) error {
 	}
 	q := strings.ToLower(strings.TrimSpace(targetProjectQuery))
 	var targetProj *Project
+
 	for i := range projects {
-		if projects[i].ID > 0 && strings.Contains(strings.ToLower(projects[i].Title), q) {
+		if projects[i].ID <= 0 {
+			continue
+		}
+		if strings.ToLower(strings.TrimSpace(projects[i].Title)) == q || strconv.Itoa(projects[i].ID) == q {
 			targetProj = &projects[i]
 			break
 		}
 	}
 	if targetProj == nil {
+		for i := range projects {
+			if projects[i].ID > 0 && strings.Contains(strings.ToLower(projects[i].Title), q) {
+				targetProj = &projects[i]
+				break
+			}
+		}
+	}
+	if targetProj == nil {
 		return fmt.Errorf("no project matching %q", targetProjectQuery)
 	}
+
 	var rawTask map[string]any
 	if err := c.do("GET", fmt.Sprintf("/tasks/%d", globalID), nil, &rawTask); err != nil {
 		return err
 	}
 	rawTask["project_id"] = targetProj.ID
 	var updated TaskBrief
-	if err := c.do("POST", fmt.Sprintf("/tasks/%d", globalID), rawTask, nil); err != nil {
+	if err := c.do("POST", fmt.Sprintf("/tasks/%d", globalID), rawTask, &updated); err != nil {
 		return err
 	}
-	fmt.Printf("Moved %s (id:%d) -> %s#%d\n", ref, globalID, targetProj.Title, updated.Index)
+	newIndex := updated.Index
+	if newIndex == 0 {
+		if _, buckets, err := c.getKanbanBuckets(targetProj.ID); err == nil {
+			for _, b := range buckets {
+				for _, t := range b.Tasks {
+					if t.ID == globalID && t.Index > 0 {
+						newIndex = t.Index
+						break
+					}
+				}
+			}
+		}
+	}
+	if newIndex > 0 {
+		fmt.Printf("Moved %s (id:%d) -> %s#%d\n", ref, globalID, targetProj.Title, newIndex)
+	} else {
+		fmt.Printf("Moved %s (id:%d) -> #%d (%s)\n", ref, globalID, globalID, targetProj.Title)
+	}
+	return nil
+}
+
+func cmdRelate(c *Client, ref, otherRef, kind string) error {
+	globalID, _, _, err := c.resolveTask(ref)
+	if err != nil {
+		return err
+	}
+	otherGlobalID, _, _, err := c.resolveTask(otherRef)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(kind) == "" {
+		kind = "related"
+	}
+	rel := map[string]any{
+		"other_task_id": otherGlobalID,
+		"relation_kind": kind,
+	}
+	if err := c.do("PUT", fmt.Sprintf("/tasks/%d/relations", globalID), rel, nil); err != nil {
+		return err
+	}
+	fmt.Printf("Linked %s (id:%d) --[%s]--> %s (id:%d)\n", ref, globalID, kind, otherRef, otherGlobalID)
 	return nil
 }

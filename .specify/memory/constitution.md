@@ -33,14 +33,15 @@ alwaysApply: true
 - A task is only **Done** when `docs/ARCHITECTURE.md` and `docs/VISION.md` are updated to reflect the new baseline.
 
 ## 7. Continue Agent File-Writing Rules
-- When generating or updating `spec.md`, `plan.md`, or `tasks.md`, **always overwrite the entire file** using `create_new_file` (never leave old template placeholders behind, and never use partial diffs on template files).
+- Always use Continue's built-in file tools (`create_new_file`, `edit_existing_file`, `read_file`) to read and write workspace files (`spec.md`, `plan.md`, `tasks.md`, and source code).
+- When generating or updating `spec.md`, `plan.md`, or `tasks.md`, **always overwrite the entire file** cleanly so no old template placeholders remain.
 - If outputting a Markdown document in chat, wrap the **entire document** in a single `~~~~markdown` fence (4 tildes) so internal triple-backtick code blocks never prematurely close the fence.
 
 ## 8. Anti-Hallucination & Atomic Ticket Rules
 - **Verify Before Referencing:** Never guess file paths, `.git` internals, or third-party Go packages. Only reference files you have explicitly read or confirmed exist.
 - **Standard Library First:** In Go, use ONLY the Go standard library unless an external module is already present in `go.mod`.
 - **No Stubs or Placeholders:** Never write `// TODO` or `// Implement logic here` comments. Write complete, compilable code for the single active Vikunja ticket.
-- **Instant File Writes:** Always write `.md` files (`spec.md`, `plan.md`, `tasks.md`) directly via the `workspace_write` MCP tool—never output Markdown blocks expecting the user to click `Apply`.
+- **Native File Writes:** Always write `.md` files (`spec.md`, `plan.md`, `tasks.md`) using Continue's built-in file tools—never use custom MCP file tools.
 
 ### 9. Vikunja Listing & Output Formatting
 - Use `vikunja_list` (e.g., `project: "Inbox"`) whenever listing tasks in a specific project or checking `Backlog` items; use `vikunja_board` only for active cross-project work (`Ready`, `In Progress`, `Verify & Document`).
