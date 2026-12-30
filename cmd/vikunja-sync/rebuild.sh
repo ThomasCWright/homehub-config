@@ -21,10 +21,9 @@ sudo chmod +x "$BIN_PATH"
 sudo restorecon -v "$BIN_PATH"
 
 
-# Keep /usr/local/bin/vikunja-sync symlinked if anything invokes it via PATH
-if [ ! -e /usr/local/bin/vikunja-sync ] || [ -L /usr/local/bin/vikunja-sync ]; then
-  sudo ln -sfn "$BIN_PATH" /usr/local/bin/vikunja-sync
-fi
+# Always ensure /usr/local/bin/vikunja-sync points to the freshly built binary
+sudo ln -sfn "$BIN_PATH" /usr/local/bin/vikunja-sync
+
 
 echo "Restarting vikunja-mcp.service..."
 sudo systemctl restart vikunja-mcp.service

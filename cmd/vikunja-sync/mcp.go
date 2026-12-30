@@ -143,6 +143,28 @@ func mcpToolsList() []map[string]any {
 				"required": []string{"ref", "other_ref"},
 			},
 		},
+		{
+			"name":        "search",
+			"description": "Search all Vikunja projects and buckets (including Backlog and Done) by keyword to find baseline or overlapping cards.",
+			"inputSchema": map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"query": map[string]any{"type": "string", "description": "Case-insensitive keyword to match against task titles and descriptions"},
+				},
+				"required": []string{"query"},
+			},
+		},
+		{
+			"name":        "sync_tasks",
+			"description": "Read a tasks.md file, create all unchecked Task N items sequentially in Vikunja Ready, and stamp their real project#index refs back into tasks.md.",
+			"inputSchema": map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"filepath": map[string]any{"type": "string", "description": "Workspace-relative path to tasks.md (e.g. specs/dialysis-timer/tasks.md)"},
+				},
+				"required": []string{"filepath"},
+			},
+		},
 	}
 }
 
@@ -211,6 +233,12 @@ func handleRPC(c *Client, req rpcRequest) *rpcResponse {
 			otherRef, _ := params.Arguments["other_ref"].(string)
 			kind, _ := params.Arguments["kind"].(string)
 			textOut, callErr = captureStdout(func() error { return cmdRelate(c, ref, otherRef, kind) })
+		case "search":
+			query, _ := params.Arguments["query"].(string)
+			textOut, callErr = captureStdout(func() error { return cmdSearch(c, query) })
+		case "sync_tasks":
+			fp, _ := params.Arguments["filepath"].(string)
+			textOut, callErr = captureStdout(func() error { return cmdSyncTasks(c, fp) })
 		default:
 			callErr = fmt.Errorf("unknown tool: %s", params.Name)
 		}

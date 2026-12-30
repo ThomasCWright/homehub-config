@@ -150,15 +150,15 @@ func computeCurrentStatus() (Status, error) {
 }
 
 func fillEvents(s *Status, now time.Time) {
-	halfTarget := s.TotalSeconds / 2
-	if s.ElapsedSeconds < halfTarget {
-		s.HalfTimeRemainingSeconds = halfTarget - s.ElapsedSeconds
+	halfTimeThreshold := 5850 // 97.5 minutes = 5850 seconds
+	if s.ElapsedSeconds < halfTimeThreshold {
+		s.HalfTimeRemainingSeconds = halfTimeThreshold - s.ElapsedSeconds
 		s.NextEvent = "Half Time"
 		s.NextEventMinutes = int(math.Ceil(float64(s.HalfTimeRemainingSeconds) / 60.0))
 		s.NextEventTime = now.Add(time.Duration(s.HalfTimeRemainingSeconds) * time.Second).In(londonZone).Format("15:04")
 	} else {
 		s.HalfTimeRemainingSeconds = 0
-		s.NextEvent = "Finish"
+		s.NextEvent = "Treatment Ends"
 		s.NextEventMinutes = int(math.Ceil(float64(s.RemainingSeconds) / 60.0))
 		s.NextEventTime = now.Add(time.Duration(s.RemainingSeconds) * time.Second).In(londonZone).Format("15:04")
 	}

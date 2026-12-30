@@ -6,10 +6,9 @@ alwaysApply: true
 
 # Fedora HomeHub Engineering Constitution (v6.4 Baseline)
 
-## 1. Zero-Docker & Native Execution
-- **Never** propose Docker, Podman, Docker Compose, or Kubernetes solutions.
-- All control-plane services run natively on Fedora (`192.168.0.119`) via `systemd` units (`/etc/systemd/system/`).
-- Custom backend services must be compiled as static Go binaries (`CGO_ENABLED=0`) placed in `/opt/homehub/` and managed via `systemd`.
+## 1. Zero-Docker, Zero-Python & Native Execution
+- **Never** propose or write Python (`*.py`), Node.js, Docker, Podman, Docker Compose, or Kubernetes solutions.
+- All backend services and scripts must be written in **Go** (compiled as static `CGO_ENABLED=0` binaries in `/opt/homehub/`) or standard POSIX `bash`.
 
 ## 2. Persistence & Storage Rules
 - Use single-file SQLite (`modernc.org/sqlite`) for application state.
@@ -42,6 +41,7 @@ alwaysApply: true
 - **Standard Library First:** In Go, use ONLY the Go standard library unless an external module is already present in `go.mod`.
 - **No Stubs or Placeholders:** Never write `// TODO` or `// Implement logic here` comments. Write complete, compilable code for the single active Vikunja ticket.
 - **Native File Writes:** Always write `.md` files (`spec.md`, `plan.md`, `tasks.md`) using Continue's built-in file tools—never use custom MCP file tools.
+- **Never Use Terminal for File Discovery:** Because Continue cannot capture stdout in Remote-SSH terminals, ALWAYS use native file tools (`file_glob_search`, `grep_search`, `ls`, `read_file`) to find and inspect files—never `run_terminal_command` (`ls`/`find`/`cat`).
 
 ### 9. Vikunja Listing & Output Formatting
 - Use `vikunja_list` (e.g., `project: "Inbox"`) whenever listing tasks in a specific project or checking `Backlog` items; use `vikunja_board` only for active cross-project work (`Ready`, `In Progress`, `Verify & Document`).

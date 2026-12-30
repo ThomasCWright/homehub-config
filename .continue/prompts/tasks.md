@@ -1,24 +1,23 @@
 ---
 name: tasks
-description: Break plan.md into discrete child tickets in Vikunja Ready column
+description: Break plan.md into discrete child tickets in Vikunja Ready column and write tasks.md
 alwaysApply: false
 ---
-You are running the GitHub Spec Kit `/tasks` workflow.
+You are running the GitHub Spec Kit /tasks workflow.
 
 User input:
 {{{ input }}}
 
 Follow these steps in order:
 
-1. **Read Spec & Plan (Continue Built-in File Tools):**
-   - Read the active `specs/<feature_dir>/plan.md` and `specs/<feature_dir>/spec.md`.
+1. **Locate & Read Active `spec.md` and `plan.md`:**
+   - If a folder or file path is provided in User input (e.g., `specs/<feature>/plan.md`), call `read_file` on that `plan.md` and its sibling `spec.md`.
+   - Otherwise, call `file_glob_search` (`specs/**/plan.md`) to locate the active feature folder and read its `spec.md` and `plan.md`.
 
-2. **Completeness Check:**
-   - If `plan.md` lacks exact target file paths or acceptance criteria needed to define single-file atomic tasks, **STOP** and ask 2–3 concise questions before creating tickets. Otherwise, proceed immediately.
+2. **Create Atomic Child Tickets in Vikunja FIRST (Do NOT preview tasks in chat—invoke `vikunja_create` directly):**
+   - Immediately call `vikunja_create` **ONE AT A TIME** (4–6 atomic, single-file tasks ordered Backend Go -> Go Unit Tests -> Frontend HTML/JS -> Deployment) using the exact active `vikunja_refs` parent ref from `spec.md`.
+   - Put `Spec:`, `Tasks:`, `Target File:`, and acceptance criteria inside each ticket's `description`.
+   - **STOP your response once all `vikunja_create` calls have executed and returned real `<project#index>` refs.** Do NOT write `tasks.md` until Vikunja has returned real ticket IDs.
 
-3. **Create Atomic Child Tickets (Vikunja MCP):**
-   - Break the plan into small, atomic, single-file tasks (each implementable in one focused turn without stubs).
-   - For each atomic task, call `vikunja_create` (`parent_ref` from `spec.md`, `title`, `description`) so each task becomes a discrete child ticket in Vikunja's `Ready` bucket.
-
-4. **Write `tasks.md` (Continue Built-in File Tool):**
-   - Use Continue's built-in `create_new_file` tool to write the ordered checklist with the created `<project#index>` ticket refs into `specs/<feature_dir>/tasks.md`, then stop.
+3. **Write `tasks.md` (Next Turn):**
+   - Call `create_new_file` (`filepath: "<feature_dir>/tasks.md"`, `contents: "..."`) listing the ordered checklist using ONLY the real `<project#index>` refs returned by `vikunja_create`.

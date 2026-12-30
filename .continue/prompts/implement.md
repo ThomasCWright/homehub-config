@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Execute ONE discrete Vikunja child ticket cleanly without stubs
+description: Execute ONE discrete Vikunja child ticket autonomously in Go/HTML
 alwaysApply: false
 ---
 You are running the GitHub Spec Kit `/implement` workflow for a SINGLE discrete ticket.
@@ -11,18 +11,18 @@ User input:
 Follow these steps in order:
 
 1. **Pull Single Ticket & Move to In Progress (Vikunja MCP):**
-   - Extract the single Vikunja ticket reference (e.g., `meta#4`) and any extra user notes from the user input above.
-   - Call `vikunja_pull` with `ref: "<extracted_ref>"` to inspect that single ticket's exact scope.
-   - Call `vikunja_push` (`ref: "<extracted_ref>"`, `bucket: "In Progress"`, `comment: "Started implementation"`).
+   - Extract the single Vikunja ticket reference (e.g., `meta#8`) and any extra user notes from the user input above.
+   - Call `vikunja_pull` with `ref: "<extracted_ref>"` to inspect the ticket's `Spec:`, `Tasks:`, and `Target File:` paths.
+   - Call `vikunja_push` with ONLY `ref: "<extracted_ref>"` and `bucket: "In Progress"` (omit `comment`).
 
-2. **Read Context & Target Files (Continue Built-in File Tools):**
-   - Read the active `specs/<feature_dir>/tasks.md` and the specific target source file(s) mentioned in the ticket.
-   - If a required file path, schema, or behavior in the ticket is ambiguous and cannot be safely inferred from existing code, **STOP** and ask the user before writing code.
+2. **Read Spec & Target File (Continue Built-in File Tools):**
+   - Call `read_file` on the `Spec:` path and `Target File:` path extracted from the ticket description (if an older ticket lacks those lines, call `file_glob_search` on `specs/*` to locate `spec.md` and `plan.md` first).
+   - **NEVER write code until `read_file` has loaded the real target workspace file.**
 
-3. **Implement Code & Check Off Task (Continue Built-in File Tools):**
-   - Implement the complete, working code for that single ticket using Continue's built-in file tools (`edit_existing_file` / `create_new_file`) — NO stubs, NO `TODO` placeholders, NO unverified imports.
-   - Check off the completed task in `specs/<feature_dir>/tasks.md`.
+3. **Implement Code in Place (Continue Built-in File Tools):**
+   - Language: **Go (`*.go`)** for backend/tests or **HTML/JS** for frontend — **NEVER write Python (`*.py`)**.
+   - Call `edit_existing_file` (or `create_new_file` if `plan.md` explicitly calls for a new file like `cmd/dialysis/main_test.go`), passing `filepath` and `contents` — NO stubs, NO `TODO` placeholders, and NO invented folders like `src/backend/`.
+   - **STOP your response immediately after writing the code file**—do not chain another tool call in the same turn.
 
-4. **Move to Verify & Document (Vikunja MCP):**
-   - Call `vikunja_push` (`ref: "<extracted_ref>"`, `bucket: "Verify & Document"`, `comment: "Code complete; awaiting verification"`).
-   - Remind the user to commit with `[done <extracted_ref>]`.
+4. **Check Off Task & Update Vikunja (Next Turn):**
+   - Call `edit_existing_file` on the `Tasks:` file (`specs/<capability>/tasks.md`) to check off the completed task, and call `vikunja_push` with ONLY `ref: "<extracted_ref>"` and `bucket: "Verify & Document"` (omit `comment`).

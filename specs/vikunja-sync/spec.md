@@ -1,3 +1,11 @@
+---
+feature: vikunja-sync
+status: active
+vikunja_refs:
+  - initial Go CLI port (done)
+  - Vikunja-only MCP server separation (active)
+---
+
 # Specification for Refactoring scripts/post-commit-vikunja.py into a Static Go CLI Binary
 
 ## Overview & Context

@@ -1,6 +1,6 @@
 ---
 name: specify
-description: Triage a Vikunja card into a project and write spec.md using Continue's built-in file tools
+description: Triage a Vikunja card, check lineage/overlaps, and update or create canonical spec.md
 alwaysApply: false
 ---
 User input:
@@ -8,28 +8,22 @@ User input:
 
 Follow these steps in order:
 
-1. **Pull Ticket & Check Lineage (Vikunja MCP):**
-   - Extract the target Vikunja ticket ref (e.g. `backlog#7`), any referenced **original/completed ticket ref** (e.g. `dialysis#2`), and any extra user notes from the user input above.
+1. **Pull Ticket & Scan Lineage / Overlaps (Vikunja MCP):**
+   - Extract the target Vikunja ticket ref (e.g., `inbox#9`), any referenced original ticket ref, and any **Additional Requirements & Context** from the user input above.
    - Call `vikunja_pull` on the target ticket.
-   - If this card is a refinement or follow-up to an earlier ticket, also call `vikunja_pull` on the original ticket, read its existing `specs/*/spec.md` (if present) for baseline context, and call `vikunja_relate` (`ref`, `other_ref`, `kind: "related"`) to link them in Vikunja.
-
+   - Call `vikunja_search` with the core domain keyword (e.g., `"dialysis"`) to find completed baseline tickets (`Done`) and overlapping `Backlog`/`Ready` cards.
+   - If this card refines an earlier ticket, call `vikunja_relate` (`ref`, `other_ref`, `kind: "related"`) to link them in Vikunja.
 
 2. **Project Triage Check (Vikunja MCP):**
-   - If the card is currently in `Inbox`, call `vikunja_projects` (`filter: ""`) to inspect existing projects.
-   - Match the card to the best-fitting existing project (ignoring `Inbox`).
-   - **If a good fit exists:** Call `vikunja_move_project` (`ref: "<current_ref>"`, `project: "<exact_project_title>"`), and use the returned `<new_project#index>` ref for all subsequent steps.
-   - **If no existing project fits:** STOP and propose a new project name (and optional parent project to nest under) for user approval before calling `vikunja_create_project`.
+   - If the card is in `Inbox`, call `vikunja_projects` (`filter: ""`) and move it to the best-fitting existing project via `vikunja_move_project` (`ref`, `project`), using the returned `<new_project#index>` ref going forward.
+   - If no existing project fits, **STOP** and propose a new project name (and optional parent project) for approval before calling `vikunja_create_project`.
 
-3. **Completeness Check (Clarify Before Writing):**
-   - Combine the Vikunja card description with any **Additional Requirements & Context**.
-   - If critical details needed to write concrete Functional Requirements or Success Criteria are missing or ambiguous, **STOP before creating `spec.md`**. Ask 2–4 concise, numbered questions with sensible defaults and wait for the user's reply.
+3. **Completeness & Scope Check (Clarify Before Writing):**
+   - Combine the Vikunja ticket description, any sibling/baseline findings from Step 1, and any **Additional Requirements & Context**.
+   - If critical requirements are missing—or if overlapping backlog cards were found and it is unclear whether to absorb or defer them—**STOP** and ask 2–4 concise, numbered questions with recommended defaults.
 
-4. **Write `spec.md` (Continue Built-in File Tool):**
-   - Create `specs/<slugified-ref>-<slugified-title>/spec.md` using Continue's built-in `create_new_file` tool (e.g., `specs/meta-3-dialysis-timer/spec.md`).
-   - Include:
-     - Overview & Context (explicitly recording the `<ref>` and target source files)
-     - User Scenarios & Testing
-     - Edge Cases
-     - Functional Requirements (`FR-001+`)
-     - Success Criteria (`SC-001+`)
-   - Stop after creating `spec.md` and report the file path.
+4. **Create or Update Canonical `spec.md` (Continue Built-in File Tool):**
+   - Use a **permanent capability folder** (`specs/<capability>/spec.md`, e.g., `specs/dialysis-timer/spec.md`)—never include Vikunja project names or ticket IDs in the folder name.
+   - Use `file_glob_search` (`specs/*`) to check if `specs/<capability>/spec.md` already exists. If it does, read it and overwrite it cleanly with the new `<ref>` added to its `vikunja_refs` YAML frontmatter.
+   - Otherwise, use `create_new_file` (passing `filepath: "specs/<capability>/spec.md"` and `contents: "<full markdown>"`) with YAML frontmatter (`feature`, `status: active`, `vikunja_refs: ["<ref>"]`), Overview & Context, User Scenarios, Edge Cases, Functional Requirements (`FR-001+`), and Success Criteria (`SC-001+`).
+   - **STOP your response immediately after saving `spec.md`**—do not chain another tool call in the same turn.

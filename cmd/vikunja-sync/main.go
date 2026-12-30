@@ -23,6 +23,7 @@ type Client struct {
 }
 
 type Project struct {
+
 	ID              int    `json:"id"`
 	Title           string `json:"title"`
 	ParentProjectID int    `json:"parent_project_id"`
@@ -485,9 +486,155 @@ func cmdCreate(c *Client, parentRef, title, desc string) error {
 	return nil
 }
 
+func cmdSearch(c *Client, query string) error {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return fmt.Errorf("search query cannot be empty")
+	}
+	var projects []Project
+	if err := c.do("GET", "/projects", nil, &projects); err != nil {
+		return err
+	}
+	count := 0
+	for _, p := range projects {
+		if p.ID <= 0 {
+			continue
+		}
+		_, buckets, err := c.getKanbanBuckets(p.ID)
+		if err != nil {
+			continue
+		}
+		for _, b := range buckets {
+			for _, t := range b.Tasks {
+				haystack := strings.ToLower(t.Title + " " + t.Description)
+				if strings.Contains(haystack, q) {
+					status := "Open"
+					if t.Done {
+						status = "Done"
+					}
+					fmt.Printf("%-26s [%-17s] (%s) %s\n", fmt.Sprintf("%s#%d", p.Title, t.Index), b.Title, status, t.Title)
+					count++
+				}
+			}
+		}
+	}
+	if count == 0 {
+		fmt.Printf("No tasks matching %q across any project.\n", query)
+	}
+	return nil
+}
+
+func cmdRelate(c *Client, ref, otherRef, kind string) error {
+	globalID, _, _, err := c.resolveTask(ref)
+	if err != nil {
+		return err
+	}
+	otherGlobalID, _, _, err := c.resolveTask(otherRef)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(kind) == "" {
+		kind = "related"
+	}
+	rel := map[string]any{
+		"other_task_id": otherGlobalID,
+		"relation_kind": kind,
+	}
+	if err := c.do("PUT", fmt.Sprintf("/tasks/%d/relations", globalID), rel, nil); err != nil {
+		return err
+	}
+	fmt.Printf("Linked %s (id:%d) --[%s]--> %s (id:%d)\n", ref, globalID, kind, otherRef, otherGlobalID)
+	return nil
+}
+
+func cmdDelete(c *Client, refs ...string) error {
+	for _, ref := range refs {
+		globalID, title, _, err := c.resolveTask(ref)
+		if err != nil {
+			return err
+		}
+		if err := c.do("DELETE", fmt.Sprintf("/tasks/%d", globalID), nil, nil); err != nil {
+			return fmt.Errorf("failed to delete %s (id:%d): %w", ref, globalID, err)
+		}
+		fmt.Printf("Deleted %s (id:%d): %s\n", ref, globalID, title)
+	}
+	return nil
+}
+
+func cmdSyncTasks(c *Client, tasksPath string) error {
+	raw, err := os.ReadFile(tasksPath)
+	if err != nil {
+		return fmt.Errorf("read %s: %w", tasksPath, err)
+	}
+	lines := strings.Split(string(raw), "\n")
+
+	var parentRef, specPath string
+	for _, line := range lines {
+		trim := strings.TrimSpace(line)
+		if strings.HasPrefix(trim, "parent_ref:") {
+			parentRef = strings.Trim(strings.TrimSpace(strings.TrimPrefix(trim, "parent_ref:")), `"'`)
+		} else if strings.HasPrefix(trim, "spec:") {
+			specPath = strings.Trim(strings.TrimSpace(strings.TrimPrefix(trim, "spec:")), `"'`)
+		}
+	}
+	if parentRef == "" {
+		return fmt.Errorf("missing 'parent_ref:' in %s frontmatter", tasksPath)
+	}
+
+	created := 0
+	for i, line := range lines {
+		trim := strings.TrimSpace(line)
+		if !strings.HasPrefix(trim, "- [ ] **Task ") {
+			continue
+		}
+		parts := strings.SplitN(trim, "|", 3)
+		if len(parts) < 3 {
+			continue
+		}
+		targetFile := strings.Trim(strings.TrimSpace(parts[1]), "`")
+		titleAndDesc := strings.TrimSpace(parts[2])
+		title := titleAndDesc
+		if len(title) > 100 {
+			title = title[:100]
+		}
+		desc := fmt.Sprintf("Spec: %s\nTasks: %s\nTarget File: %s\n\n%s", specPath, tasksPath, targetFile, titleAndDesc)
+
+		out, err := captureStdout(func() error {
+			return cmdCreate(c, parentRef, title, desc)
+		})
+		if err != nil {
+			return fmt.Errorf("create task %q: %w", title, err)
+		}
+
+		// Extract the created project#index ref from cmdCreate's output
+		ref := ""
+		for _, field := range strings.Fields(out) {
+			if strings.Contains(field, "#") {
+				ref = strings.Trim(field, "()[]:.,\"'")
+				break
+			}
+		}
+		if ref == "" {
+			ref = fmt.Sprintf("Task %d", created+1)
+		}
+		lines[i] = fmt.Sprintf("- [ ] **%s** | `%s` | %s", ref, targetFile, titleAndDesc)
+		fmt.Print(out)
+		created++
+	}
+
+	if created == 0 {
+		return fmt.Errorf("no '- [ ] **Task N** | `file` | description' lines found in %s", tasksPath)
+	}
+	if err := os.WriteFile(tasksPath, []byte(strings.Join(lines, "\n")), 0644); err != nil {
+		return fmt.Errorf("write updated %s: %w", tasksPath, err)
+	}
+	fmt.Printf("Synced %d tasks into %s\n", created, tasksPath)
+	return nil
+}
+
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("Usage: vikunja-sync [commit | pull REF | push REF BUCKET [COMMENT] | create PARENT_REF TITLE [DESC] | board]")
+		fmt.Println("Usage: vikunja-sync [commit | pull REF | push REF BUCKET [COMMENT] | create PARENT_REF TITLE [DESC] | board | list [PROJECT] [BUCKET] | projects | search QUERY | relate REF OTHER_REF [KIND]]")
 		os.Exit(1)
 	}
 	c, err := newClient()
@@ -568,6 +715,46 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
 		}	
+	case "search":
+		if len(os.Args) < 3 {
+			fmt.Fprintln(os.Stderr, "Usage: vikunja-sync search QUERY")
+			os.Exit(1)
+		}
+		if err := cmdSearch(c, strings.Join(os.Args[2:], " ")); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "relate":
+		if len(os.Args) < 4 {
+			fmt.Fprintln(os.Stderr, "Usage: vikunja-sync relate REF OTHER_REF [KIND]")
+			os.Exit(1)
+		}
+		kind := "related"
+		if len(os.Args) >= 5 {
+			kind = os.Args[4]
+		}
+		if err := cmdRelate(c, os.Args[2], os.Args[3], kind); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "delete":
+		if len(os.Args) < 3 {
+			fmt.Fprintln(os.Stderr, "Usage: vikunja-sync delete REF [REF...]")
+			os.Exit(1)
+		}
+		if err := cmdDelete(c, os.Args[2:]...); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "sync-tasks":
+		if len(os.Args) < 3 {
+			fmt.Fprintln(os.Stderr, "Usage: vikunja-sync sync-tasks PATH_TO_TASKS_MD")
+			os.Exit(1)
+		}
+		if err := cmdSyncTasks(c, os.Args[2]); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
 	default:
 		fmt.Fprintf(os.Stderr, "Unknown subcommand: %s\n", os.Args[1])
 		os.Exit(1)
@@ -692,28 +879,5 @@ func cmdMoveProject(c *Client, ref, targetProjectQuery string) error {
 	} else {
 		fmt.Printf("Moved %s (id:%d) -> #%d (%s)\n", ref, globalID, globalID, targetProj.Title)
 	}
-	return nil
-}
-
-func cmdRelate(c *Client, ref, otherRef, kind string) error {
-	globalID, _, _, err := c.resolveTask(ref)
-	if err != nil {
-		return err
-	}
-	otherGlobalID, _, _, err := c.resolveTask(otherRef)
-	if err != nil {
-		return err
-	}
-	if strings.TrimSpace(kind) == "" {
-		kind = "related"
-	}
-	rel := map[string]any{
-		"other_task_id": otherGlobalID,
-		"relation_kind": kind,
-	}
-	if err := c.do("PUT", fmt.Sprintf("/tasks/%d/relations", globalID), rel, nil); err != nil {
-		return err
-	}
-	fmt.Printf("Linked %s (id:%d) --[%s]--> %s (id:%d)\n", ref, globalID, kind, otherRef, otherGlobalID)
 	return nil
 }

@@ -1,3 +1,10 @@
+---
+feature: remove-python-from-homehub
+status: in-progress
+vikunja_refs:
+  - infra#2 (active)
+---
+
 # Spec: Remove Python from homehub
 
 ## Overview & Context (infra#2)
