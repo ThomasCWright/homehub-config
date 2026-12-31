@@ -2,12 +2,8 @@
 description: Create or update the project constitution from interactive or provided principle inputs.
 handoffs:
   - label: Build Specification
-    agent: speckit.specify
+    agent: speckit-specify
     prompt: Implement the feature specification based on the updated constitution. I want to build...
-scripts:
-  sh: scripts/bash/resolve-template.sh constitution-template --json
-  ps: scripts/powershell/resolve-template.ps1 constitution-template -Json
-  py: scripts/python/resolve_template.py constitution-template --json
 ---
 
 ## User Input
@@ -34,7 +30,7 @@ and commands read the constitution at runtime and are not modified here.
   making changes.
 - After completing the constitution update, include a `Next Actions` section for each deferred
   intent. List the original intent and suggest the appropriate follow-up Spec Kit command, such
-  as `__SPECKIT_COMMAND_SPECIFY__`, without invoking it.
+  as `/speckit-specify`, without invoking it.
 - If there are no non-governance intents, omit the `Next Actions` section.
 
 ## Pre-Execution Checks
@@ -47,6 +43,7 @@ and commands read the constitution at runtime and are not modified here.
 - For each remaining hook, do **not** attempt to interpret or evaluate hook `condition` expressions:
   - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
   - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
+- When constructing slash commands from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
 - For each executable hook, output the following based on its `optional` flag:
   - **Optional hook** (`optional: true`):
     ```
@@ -80,7 +77,7 @@ preset/template resolution stack.
 
 Follow this execution flow:
 
-1. Run `{SCRIPT}` from the repository root and parse `TEMPLATE_CONTENT` as the active template.
+1. Run `.specify/scripts/bash/resolve-template.sh constitution-template --json` from the repository root and parse `TEMPLATE_CONTENT` as the active template.
    - The shared resolver applies project overrides, composing preset layers, and extension layers
      before the core template fallback. It MUST succeed before continuing.
    - If it fails, stop and report the resolution error; do not continue with only one contributing
@@ -155,6 +152,7 @@ Check if `.specify/extensions.yml` exists in the project root.
 - For each remaining hook, do **not** attempt to interpret or evaluate hook `condition` expressions:
   - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
   - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
+- When constructing slash commands from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
 - For each executable hook, output the following based on its `optional` flag:
   - **Optional hook** (`optional: true`):
     ```

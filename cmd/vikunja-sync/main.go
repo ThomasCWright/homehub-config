@@ -50,6 +50,14 @@ type TaskBrief struct {
 	ProjectID   int    `json:"project_id"`
 }
 
+type RelatedTask struct {
+	ID        int    `json:"id"`
+	Index     int    `json:"index"`
+	ProjectID int    `json:"project_id"`
+	Title     string `json:"title"`
+	Done      bool   `json:"done"`
+}
+
 func loadEnv(path string) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -311,19 +319,98 @@ func cmdPull(c *Client, ref string) error {
 	if err != nil {
 		return err
 	}
-	var task TaskBrief
+	var task struct {
+		TaskBrief
+		RelatedTasks map[string][]RelatedTask `json:"related_tasks"`
+	}
 	if err := c.do("GET", fmt.Sprintf("/tasks/%d", globalID), nil, &task); err != nil {
 		return err
 	}
+
+	projMap := make(map[int]string)
+	var projects []struct {
+		ID    int    `json:"id"`
+		Title string `json:"title"`
+	}
+	if err := c.do("GET", "/projects", nil, &projects); err == nil {
+		for _, p := range projects {
+			projMap[p.ID] = p.Title
+		}
+	}
+
+	var related []map[string]any
+	for kind, items := range task.RelatedTasks {
+		for _, rt := range items {
+			pName := projMap[rt.ProjectID]
+			if pName == "" {
+				pName = fmt.Sprintf("proj%d", rt.ProjectID)
+			}
+			related = append(related, map[string]any{
+				"kind":      kind,
+				"ref":       fmt.Sprintf("%s#%d", pName, rt.Index),
+				"global_id": rt.ID,
+				"title":     rt.Title,
+				"done":      rt.Done,
+			})
+		}
+	}
+
+	// Walk upward through parenttask / related links until no earlier parent exists
+	visited := map[int]bool{task.ID: true}
+	curRelated := task.RelatedTasks
+	var lineage []map[string]any
+
+	for {
+		var next *RelatedTask
+		// Prefer explicit "parenttask" first, then oldest/done "related" link
+		for _, kind := range []string{"parenttask", "related"} {
+			for i := range curRelated[kind] {
+				cand := &curRelated[kind][i]
+				if !visited[cand.ID] && (kind == "parenttask" || cand.Done || cand.Index < task.Index) {
+					next = cand
+					break
+				}
+			}
+			if next != nil {
+				break
+			}
+		}
+		if next == nil {
+			break
+		}
+		visited[next.ID] = true
+		pName := projMap[next.ProjectID]
+		if pName == "" {
+			pName = fmt.Sprintf("proj%d", next.ProjectID)
+		}
+		lineage = append(lineage, map[string]any{
+			"ref":       fmt.Sprintf("%s#%d", pName, next.Index),
+			"global_id": next.ID,
+			"title":     next.Title,
+			"done":      next.Done,
+		})
+		// Fetch next hop's related_tasks
+		var parentTask struct {
+			RelatedTasks map[string][]RelatedTask `json:"related_tasks"`
+		}
+		if err := c.do("GET", fmt.Sprintf("/tasks/%d", next.ID), nil, &parentTask); err != nil {
+			break
+		}
+		curRelated = parentTask.RelatedTasks
+	}
+
+
 	out := map[string]any{
-		"ref":         fmt.Sprintf("%s#%d", projTitle, task.Index),
-		"global_id":   task.ID,
-		"index":       task.Index,
-		"title":       task.Title,
-		"description": task.Description,
-		"done":        task.Done,
-		"project":     projTitle,
-		"bucket":      bucketName,
+		"ref":           fmt.Sprintf("%s#%d", projTitle, task.Index),
+		"global_id":     task.ID,
+		"index":         task.Index,
+		"title":         task.Title,
+		"description":   task.Description,
+		"done":          task.Done,
+		"project":       projTitle,
+		"bucket":        bucketName,
+		"related_tasks": related,
+		"lineage": 		 lineage,
 	}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
@@ -549,14 +636,14 @@ func cmdRelate(c *Client, ref, otherRef, kind string) error {
 
 func cmdDelete(c *Client, refs ...string) error {
 	for _, ref := range refs {
-		globalID, title, _, err := c.resolveTask(ref)
+		globalID, projTitle, bucketName, err := c.resolveTask(ref)
 		if err != nil {
 			return err
 		}
 		if err := c.do("DELETE", fmt.Sprintf("/tasks/%d", globalID), nil, nil); err != nil {
 			return fmt.Errorf("failed to delete %s (id:%d): %w", ref, globalID, err)
 		}
-		fmt.Printf("Deleted %s (id:%d): %s\n", ref, globalID, title)
+		fmt.Printf("Deleted %s (id:%d) from %s [%s]\n", ref, globalID, projTitle, bucketName)
 	}
 	return nil
 }
@@ -606,17 +693,17 @@ func cmdSyncTasks(c *Client, tasksPath string) error {
 			return fmt.Errorf("create task %q: %w", title, err)
 		}
 
-		// Extract the created project#index ref from cmdCreate's output
+		// Extract the full project#index ref (preserving spaces in project titles)
 		ref := ""
-		for _, field := range strings.Fields(out) {
-			if strings.Contains(field, "#") {
-				ref = strings.Trim(field, "()[]:.,\"'")
-				break
+		if afterCreated, ok := strings.CutPrefix(out, "Created "); ok {
+			if idx := strings.Index(afterCreated, " (id:"); idx > 0 {
+				ref = strings.TrimSpace(afterCreated[:idx])
 			}
 		}
 		if ref == "" {
 			ref = fmt.Sprintf("Task %d", created+1)
 		}
+
 		lines[i] = fmt.Sprintf("- [ ] **%s** | `%s` | %s", ref, targetFile, titleAndDesc)
 		fmt.Print(out)
 		created++

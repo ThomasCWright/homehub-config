@@ -1,0 +1,16 @@
+{
+  "integration": "cline",
+  "version": "1.5.2.dev0",
+  "installed_at": "2026-12-30T08:54:55.804325+00:00",
+  "files": {
+    ".clinerules/workflows/speckit-analyze.md": "8c6440ce87ee053268e110b0d803bead77085cf14c5dd12eceb04a75fbeb24af",
+    ".clinerules/workflows/speckit-clarify.md": "87fe5654bed38ed47dfdea0bef204e7715eed9290e2b815b5c74e4c21dcb1def",
+    ".clinerules/workflows/speckit-constitution.md": "6382c0e9581e47c66d433070559f078d9855982957526979e204ebcc613f34d6",
+    ".clinerules/workflows/speckit-implement.md": "fb42a98e2180da2f0fe62556cb83b369498374aafb3ace7e9d15daa54154f00c",
+    ".clinerules/workflows/speckit-converge.md": "b84e3538887ddced5f11f0603195fc1d2c6c3f3a49b830339b74f3f268ed85dd",
+    ".clinerules/workflows/speckit-plan.md": "6fc5017695a0350e13342f06562d499c87ae688eba7caf27e76a6847fbb45059",
+    ".clinerules/workflows/speckit-checklist.md": "2541c5ed2e53afdde2213c53cb47a274ca5e941a43799ca96b05161e6c5bf8c3",
+    ".clinerules/workflows/speckit-specify.md": "6e8286512a5ced84787bee46760387906cefc2ce3c3b912b63aa9aa17f64ef93",
+    ".clinerules/workflows/speckit-tasks.md": "354b915b9f8a38a2d8566b4ba2c315796589394a3183146a9ff513e27754d60e"
+  }
+}
