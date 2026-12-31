@@ -194,16 +194,6 @@ When completing a task:
 
 ---
 
----
-
-## 🧭 Quick Start
-
-New to Vikunja on HomeHub? Follow these three steps:
-
-1. Find your task in the feature's `tasks.md` → Check if it has `[x]` or `[ ]`
-2. Use **Pre-Move Checklist** before calling `vikunja push`  
-3. If you see inconsistencies, follow the **"Fix"** commands for common mistakes
-
 ## 📚 Related Documentation & Constitution References
 
 - **[CONSTITUTION.md](../docs/CONSTITUTION.md) §6** - Documentation & Vikunja Traceability  
@@ -235,5 +225,7 @@ vikunja pull "<ticket-ref>"
 # Move ticket to target bucket  
 vikunja push "<ticket-ref>" bucket="Ready"   # or bucket="Done"
 ```
+
+*Last Updated: Alignment practices established December 2026*
 
 *Last Updated: Alignment practices established December 2026*
