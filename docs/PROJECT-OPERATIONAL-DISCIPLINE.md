@@ -227,5 +227,3 @@ vikunja push "<ticket-ref>" bucket="Ready"   # or bucket="Done"
 ```
 
 *Last Updated: Alignment practices established December 2026*
-
-*Last Updated: Alignment practices established December 2026*
