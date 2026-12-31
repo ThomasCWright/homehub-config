@@ -4,11 +4,11 @@ handoffs:
   - label: Build Technical Plan
     agent: speckit-plan
     prompt: Create a plan for the spec.
-    send: true
+    send: false
   - label: Clarify Spec Requirements
     agent: speckit-clarify
     prompt: Clarify specification requirements
-    send: true
+    send: false
 ---
 
 ## User Input
@@ -16,6 +16,8 @@ handoffs:
 Look at the accompanying text in the user's message outside this workflow block—that text (e.g., `meta#7` or `inbox#9`) is the target Vikunja ticket reference or feature description.
 - **If a Vikunja ref or feature text is present anywhere in the user's message:** Stay in **Act** mode and immediately proceed to Step 1 without asking the user to repeat it.
 - **Only if no ticket ref or description exists anywhere in the message:** Ask the user for one.
+- **STRICT SCOPE GUARD — NO APPLICATION CODE:** Do **NOT** create, edit, or scaffold any Go, HTML, JS, CSS, or bash application files (`cmd/`, `dashboard/`, `scripts/`, `speckit-backend/`). You may ONLY read existing source files for context and write `.specify/feature.json`, `specs/<capability>/spec.md`, and `specs/<capability>/checklists/requirements.md`.
+
 
 ## Outline
 **Execution Mode:** Stay in **Act** mode and execute all steps end-to-end without pausing to ask for confirmation or clarification. Use informed defaults grounded in `docs/CONSTITUTION.md` and existing workspace files (`cmd/`, `dashboard/`), and only stop if a mandatory external action fails.
@@ -75,4 +77,5 @@ Report completion to the user with:
 - Active Vikunja ref and resolved root parent ref (if any)
 - `SPECIFY_FEATURE_DIRECTORY` (`specs/<capability>`) and `.specify/feature.json` confirmation
 - `SPEC_FILE` (`specs/<capability>/spec.md`) and `checklists/requirements.md` summary
-- Readiness for `/speckit-clarify` or `/speckit-plan`
+- Confirmation that **zero application source files** (`cmd/`, `dashboard/`, `scripts/`) were modified
+- Readiness for `/speckit-clarify` or `/speckit-plan` — **STOP here and wait for user instruction; do NOT auto-run handoffs.**

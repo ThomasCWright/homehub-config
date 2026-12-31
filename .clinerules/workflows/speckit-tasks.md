@@ -4,11 +4,11 @@ handoffs:
   - label: Analyze For Consistency
     agent: speckit-analyze
     prompt: Run a project analysis for consistency
-    send: true
+    send: false
   - label: Implement Next Ticket
     agent: speckit-implement
     prompt: Implement the next unchecked Vikunja ticket in tasks.md
-    send: true
+    send: false
 ---
 
 ## User Input

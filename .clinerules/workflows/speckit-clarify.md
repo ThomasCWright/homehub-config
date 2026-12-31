@@ -4,7 +4,7 @@ handoffs:
   - label: Build Technical Plan
     agent: speckit-plan
     prompt: Create a plan for the spec.
-    send: true
+    send: false
 ---
 
 ## User Input

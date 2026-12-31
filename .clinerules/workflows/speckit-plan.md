@@ -4,7 +4,7 @@ handoffs:
   - label: Create Tasks
     agent: speckit-tasks
     prompt: Break the plan into atomic Vikunja tasks
-    send: true
+    send: false
 ---
 
 ## User Input
