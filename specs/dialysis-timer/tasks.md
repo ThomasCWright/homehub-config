@@ -40,9 +40,9 @@ vikunja_refs:
 - [x] **[P] Implement /status GET endpoint in cmd/dialysis/main.go**
   - ref: `Meta: HomeHub Governance#31`
   - status: done
-- [ ] **[P] Create Mobile Frontend HTML in dashboard/dialysis.mobile.html**
+- [x] **[P] Create Mobile Frontend HTML in dashboard/dialysis.mobile.html**
   - ref: `Meta: HomeHub Governance#32`
-  - status: ready
+  - status: done
 - [ ] **[P] Create Desktop Frontend HTML in dashboard/dialysis.html**
   - ref: `Meta: HomeHub Governance#33`
   - status: ready
@@ -56,9 +56,9 @@ vikunja_refs:
   - status: done
 
 ## Phase 4: Deployment Infrastructure 📦
-- [ ] **[P] Create Systemd Service Unit for homehub-dialysis**
+- [x] **[P] Create Systemd Service Unit for homehub-dialysis**
   - ref: `Meta: HomeHub Governance#34`
-  - status: ready
+  - status: done
 - [ ] **[P] Create Deployment Script in scripts/deploy-dashboard.sh**
   - ref: `Meta: HomeHub Governance#35`
   - status: ready
