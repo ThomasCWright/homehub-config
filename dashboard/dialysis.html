@@ -69,6 +69,42 @@
     border: 3px solid var(--border);
     background: var(--card);
   }
+
+  /* FR-006, FR-012: End Warning Banner and Next Event Display */
+  .alert-banner {
+    display: none;
+    padding: 1rem;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .alert-banner.active {
+    display: block;
+  }
+
+  .next-event-value {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    margin-bottom: 0.25rem;
+  }
+
+  /* Controls section visibility */
+  .panel {
+    background: var(--card);
+    border: 3px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .hidden-controls {
+    display: none !important;
+  }
     </style>
   </head>
   <body>
@@ -78,11 +114,16 @@
       <div id="stateBadge" class="state-badge state-idle">Idle</div>
     </header>
 
-    <div id="alertBanner" class="alert-banner"></div>
+    <!-- FR-006, FR-012: End Warning Banner (hidden by default, shown via JS) -->
+    <div id="endWarningBanner" class="alert-banner"></div>
 
-    <section class="panel">
-      <div class="next-event-label">Next Event Alert</div>
-      <div id="nextEvent" class="next-event-value">—</div>
+    <!-- FR-012: Next Event Display - shown at top when in progress -->
+    <div id="nextEventDisplay" class="next-event-value next-event-label" style="display:none; margin-bottom: 0.75rem;">—</div>
+
+    <section class="panel controls-section">
+      <!-- FR-012: Next Event Display moves to top when in progress -->
+      <div class="next-event-label" id="nextEventLabel">Next Event Alert</div>
+      <div class="next-event-value" id="nextEventValue">—</div>
 
       <div class="metrics-grid">
         <div class="metric-box">
@@ -232,8 +273,15 @@ function updateUI(status) {
   const sessionDetails = document.getElementById('sessionDetails');
   const controlsSection = document.querySelector('.controls-section');
 
-  // FR-012: Next Event Display moves to top when in progress (show at top when not idle)
-  nextEventDisplay.style.display = status.status === 'idle' ? 'none' : 'block';
+  // FR-012: Next Event Display - Show at top when session is active (moved from footer to header)
+  if (status.status === 'idle') {
+    nextEventDisplay.style.display = 'none';
+  } else if (status.status !== 'idle' && status.next_event_minutes > 0) {
+    nextEventDisplay.style.display = 'block';
+    nextEventDisplay.textContent = `Next Event: ${status.next_event}`;
+  } else {
+    nextEventDisplay.style.display = 'none';
+  }
 
   // FR-006: End Warning Banner - Active when remaining_seconds <= 900 (15 minutes)
   const remainingMin = Math.floor(status.remaining_seconds / 60);
@@ -262,34 +310,27 @@ function updateUI(status) {
     stateBadge.style.background = 'linear-gradient(180deg, var(--green), #166534)';
   }
 
-  // FR-012: Next Event Display - Show at top when session is active
-  if (status.status !== 'idle' && status.next_event_minutes > 0) {
-    nextEventDisplay.classList.add('active');
-    nextEventDisplay.textContent = `Next Event: ${status.next_event}`;
-  } else {
-    nextEventDisplay.classList.remove('active');
-    nextEventDisplay.textContent = '';
-  }
-
-  // FR-004: RTT format - Show as H:M:S or just minutes for small values
+  // FR-004: RTT format - Show as H:M or just minutes for small values
   if (status.remaining_seconds >= 3600) {
     const hoursStr = Math.floor(status.remaining_seconds / 3600).toString().padStart(2, '0');
     const minsStr = String(Math.floor((status.remaining_seconds % 3600) / 60)).padStart(2, '0');
     rttDisplay.textContent = `${hoursStr}:${minsStr} remaining`;
     rttSeconds.textContent = `(${Math.floor(status.remaining_seconds)}s)`;
   } else {
-    rttDisplay.textContent = String(status.remaining_minutes ?? Math.floor(status.remaining_seconds / 60)).padStart(2, '0') + ' min';
-    rttSeconds.textContent = status.remaining_seconds < 3600 ? `(${Math.floor(status.remaining_seconds)}s)` : '';
+    rttDisplay.textContent = String(Math.floor(status.remaining_seconds / 60)).padStart(2, '0') + ' min';
+    rttSeconds.textContent = status.remaining_seconds < 3600 ? `(${Math.floor(status.remaining_seconds % 60)}s)` : '';
   }
 
-  // FR-005: Next Event countdown format - MM:SS remaining (not just minutes)
-  if (status.next_event_minutes > 0) {
-    nextCountdownMin.textContent = status.next_event_minutes;
-    const halfTimeSec = status.half_time_remaining_seconds || 0;
-    const totalMin = Math.floor(halfTimeSec / 60);
+  // FR-005: Next Event countdown format - MM:SS remaining
+  if (status.next_event_minutes > 0 && status.half_time_remaining_seconds) {
+    const totalMin = Math.floor(status.half_time_remaining_seconds / 60);
     const minutesStr = String(totalMin).padStart(2, '0');
-    const secondsStr = String(Math.floor((halfTimeSec % 60) / 1)).padStart(2, '0');
-    nextCountdownExact.textContent = `${minutesStr}:${secondsStr} remaining`;
+    const secondsStr = String(Math.floor((status.half_time_remaining_seconds % 60)) || 0).padStart(2, '0');
+    nextCountdownMin.textContent = `${minutesStr}:${secondsStr}`;
+    nextCountdownExact.textContent = 'counting down...';
+  } else if (status.next_event_minutes > 0) {
+    nextCountdownMin.textContent = status.next_event_minutes;
+    nextCountdownExact.textContent = 'remaining';
   } else {
     nextCountdownMin.textContent = '—';
     nextCountdownExact.textContent = '—:— remaining';
