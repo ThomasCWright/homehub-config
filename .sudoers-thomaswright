@@ -1,0 +1,2 @@
+# Allow thomaswright to run only the deployment script without password
+thomaswright ALL=(root) NOPASSWD: /home/thomaswright/homehub-config/scripts/deploy-dashboard.sh

@@ -1,0 +1,89 @@
+        let systemTimeText = new Date().toLocaleTimeString('en-GB', { hour12: false, timeZone: 'Europe/London' });
+        
+        try {
+          const response = await fetch(BASE_URL);
+          if (response.ok) {
+            const data = await response.json();
+            systemTimeText = data.time || systemTimeText;
+          }
+        } catch (e) {
+          // Keep showing last known or local time
+        }
+
+        systemTimeEl.textContent = systemTimeText;
+        
+        // Update state badge
+        stateBadge.textContent = stateNames[status] || status;
+        stateBadge.className = 'state-badge state-' + status;
+
+        // Set alert visibility
+        if (alertHtml) {
+          alertBanner.textContent = alertHtml;
+          alertBanner.className = 'alert-banner ' + alertClass;
+        } else if (totalSeconds <= 0 && status === 'finished') {
+          alertBanner.textContent = 'Treatment Complete - Alert Sent to HomeHub Nurse';
+          alertBanner.className = 'alert-banner alert-finished';
+        } else {
+          alertBanner.classList.add('alert-hidden');
+        }
+
+        // Toggle button states and inputs
+        const inputs = document.querySelectorAll('#inputControls .input-group input');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resumeBtn = document.getElementById('resumeBtn');
+        
+        if (status === 'idle') {
+          inputs.forEach(el => el.disabled = false);
+          startBtn.disabled = false;
+          pauseBtn.disabled = true;
+          resumeBtn.disabled = true;
+        } else {
+          inputs.forEach(el => el.disabled = true);
+          startBtn.disabled = true;
+          pauseBtn.disabled = (status === 'running');
+          resumeBtn.disabled = (status !== 'paused');
+        }
+      }
+
+      function formatSecondsToHMS(seconds) {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = seconds % 60;
+        return h + 'h ' + m + 'm ' + s + 's';
+      }
+
+      // === DOM Elements ===
+      const stateBadge = document.getElementById('stateBadge');
+      const alertBanner = document.getElementById('alertBanner');
+      const nextEventEl = document.getElementById('nextEvent');
+      const rttDisplay = document.getElementById('rttDisplay');
+      const rttSeconds = document.getElementById('rttSeconds');
+      const systemTimeEl = document.getElementById('systemTime');
+
+      // === Event Listeners ===
+      document.getElementById('startBtn').addEventListener('click', handleStart);
+      document.getElementById('pauseBtn').addEventListener('click', handlePause);
+      document.getElementById('resumeBtn').addEventListener('click', handleResume);
+      document.getElementById('resetBtn').addEventListener('click', handleReset);
+
+      // Initialize on load
+      fetch(BASE_URL)
+        .then(res => res.json())
+        .then(data => {
+          totalSeconds = data.total_seconds || TTT_SECONDS;
+          status = data.status || 'idle';
+          accumulatedPausedSeconds = data.accumulated_paused_seconds || 0;
+        })
+        .catch(err => {
+          console.warn('Failed to fetch dialysis status:', err);
+          totalSeconds = TTT_SECONDS;
+          status = 'idle';
+        });
+      
+      // Polling interval - update every second
+      setInterval(updateUI, POLL_INTERVAL_MS);
+    })();
+  </script>
+</body>
+</html>

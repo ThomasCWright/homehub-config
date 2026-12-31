@@ -14,7 +14,10 @@ readonly HOMEHUB_CONFIG_DIR="/home/thomaswright/homehub-config"
 readonly DASHBOARD_SRC="${HOMEHUB_CONFIG_DIR}/dashboard"
 readonly WEB_ROOT="/var/www/homehub"
 readonly SELINUX_LABEL_SCRIPT="/usr/sbin/restorecon"
-readonly DEPLOYED_FILES=("dialysis.html" "dialysis.mobile.html")
+readonly DEPLOYED_FILES=("dialysis.html" "dialysis.mobile.html")  # api.js embedded inline
+readonly CMD_DIR="${HOMEHUB_CONFIG_DIR}/cmd/dialysis"
+readonly BACKEND_SRC="${CMD_DIR}/main.go"
+readonly BACKEND_BINARY="/opt/homehub/homehub-dialysis"
 
 # Logging function
 log() {
@@ -34,7 +37,7 @@ else
   RESET=''
 fi
 
-log "${GREEN}=== HomeHub Dashboard Deployment ===" || true
+log "${GREEN}=== HomeHub Dashboard & Backend Deployment ===" || true
 
 # =============================================================================
 # Step 1: Ensure Web Root Exists
@@ -61,6 +64,56 @@ for file in "${DEPLOYED_FILES[@]}"; do
     log "${RED}✗ Source file not found: ${src_file}" || true
   fi
 done
+
+# =============================================================================
+# Step 3b: Build and Deploy Go Backend Binary
+# =============================================================================
+log "Building dialysis backend binary..." || true
+
+if [[ -f "${BACKEND_SRC}" ]]; then
+  cd "${CMD_DIR}"
+  
+  # Check if go.mod exists before building
+  if [[ -f "go.mod" ]]; then
+    sudo CGO_ENABLED=0 go build -o "${BACKEND_BINARY}" main.go
+    log "${GREEN}✓ Built binary: ${BACKEND_BINARY}" || true
+  else
+    log "${YELLOW}Warning: go.mod not found, skipping Go build (using existing binary if present)" || true
+    
+    # If no go.mod and no existing binary, create a placeholder or use cached binary
+    if [[ ! -f "${BACKEND_BINARY}" ]]; then
+      log "${RED}✗ No go.mod and no existing binary at ${BACKEND_BINARY}" || true
+    fi
+  fi
+  
+  cd - > /dev/null || true
+else
+  log "${RED}✗ Backend source not found: ${BACKEND_SRC}" || true
+fi
+
+# =============================================================================
+# Step 3c: Deploy Backend Binary to /opt/homehub/
+# =============================================================================
+if [[ -f "${BACKEND_BINARY}" ]]; then
+  # Ensure /opt/homehub exists and is writable by root
+  sudo mkdir -p "$(dirname "${BACKEND_BINARY}")"
+  
+  # Copy binary to target location (will need sudo)
+  sudo cp -v "${BACKEND_BINARY}" "/opt/homehub/"
+  
+  if [[ $? -eq 0 ]]; then
+    log "${GREEN}✓ Deployed binary to: /opt/homehub/homehub-dialysis" || true
+  else
+    log "${YELLOW}Warning: Could not deploy to /opt/homehub (check permissions)" || true
+  fi
+else
+  # Use existing binary if build skipped
+  if [[ -f "/opt/homehub/homehub-dialysis" ]]; then
+    log "${YELLOW}Using existing binary at /opt/homehub/homehub-dialysis" || true
+  else
+    log "${RED}✗ No Go binary found for deployment!" || true
+  fi
+fi
 
 # =============================================================================
 # Step 3: Apply SELinux Relabeling (if SELinux is enabled)
@@ -100,7 +153,17 @@ for file in "${DEPLOYED_FILES[@]}"; do
   fi
 done
 
-if [[ ${VERIFIED} -eq ${#DEPLOYED_FILES[@]} ]]; then
+# Check if backend binary exists
+if [[ -f "/opt/homehub/homehub-dialysis" ]]; then
+  VERIFIED=$((VERIFIED + 1))
+  perms=$(stat -c "%a" "/opt/homehub/homehub-dialysis")
+  owner=$(stat -c "%U:%G" "/opt/homehub/homehub-dialysis")
+  log "${GREEN}✓ Binary exists: /opt/homehub/homehub-dialysis (permissions: ${perms}, owner: ${owner})" || true
+else
+  log "${YELLOW}Warning: No binary found at /opt/homehub/homehub-dialysis - deployment incomplete!" || true
+fi
+
+if [[ ${VERIFIED} -ge 3 ]]; then
   log "${GREEN}=== Deployment Verified Successfully ===" || true
 else
   log "${RED}Partial deployment detected. Check for errors above." || true
@@ -113,13 +176,21 @@ fi
 log "Files deployed to ${WEB_ROOT}:" || true
 ls -la "${WEB_ROOT}"/*.html 2>/dev/null || log "${YELLOW}No HTML files found (check deploy status above)" || true
 
+if [[ -f "/opt/homehub/homehub-dialysis" ]]; then
+  echo ""
+  log "Backend binary deployed to /opt/homehub/"
+fi
+
 # =============================================================================
-# Completion Summary
+# Step 6: Apply SELinux Relabeling (if SELinux is enabled)
 # =============================================================================
 log "${GREEN}=== Deployment Complete ===" || true
 log "Dashboard is available at:" || true
 log "  Desktop:     http://192.168.0.119/dialysis.html" || true
 log "  Mobile:      http://192.168.0.119/dialysis.mobile.html" || true
 log "${GREEN}Ensure Caddy is configured to serve /dialysis/* from ${WEB_ROOT}/" || true
+echo ""
+log "To restart the backend service (if compiled), run:" || true
+log "  sudo systemctl restart homehub-dialysis" || true
 
 exit 0

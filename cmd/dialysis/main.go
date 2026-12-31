@@ -144,25 +144,40 @@ func computeCurrentStatus() (Status, error) {
 	default:
 		s.Status = "idle"
 		s.RemainingSeconds = s.TotalSeconds
-		fillEvents(&s, now)
+		// No next events when idle - show "Ready to start" instead
+		s.NextEvent = "Timer Ready"
+		s.NextEventMinutes = 0
+		s.NextEventTime = ""
+		s.FinishTime = ""
+		s.HalfTimeRemainingSeconds = 0
 	}
 	return s, nil
 }
 
+// FR-005: Next Event threshold is TTT/2 = 5850 seconds (97.5 minutes)
+const (
+	ttt                    = 11700              // Total Treatment Time in seconds (3h 15m)
+	halfTimeThreshold      = ttt / 2            // Half Time threshold: 5850s (97.5 min)
+	endWarningThreshold    = 900                // End Warning at ≤900s remaining (FR-006: 15 minutes)
+)
+
 func fillEvents(s *Status, now time.Time) {
-	halfTimeThreshold := 5850 // 97.5 minutes = 5850 seconds
-	if s.ElapsedSeconds < halfTimeThreshold {
+	// FR-005: Next Event determination based on RTT vs TTT/2 threshold
+	if s.TotalSeconds <= halfTimeThreshold {
+		// If total treatment time (RTT) is less than half of TTT, Next Event is "Finish"
+		s.HalfTimeRemainingSeconds = 0
+		s.NextEvent = "Finish"
+		s.NextEventMinutes = int(math.Ceil(float64(s.RemainingSeconds) / 60.0))
+		s.NextEventTime = now.Add(time.Duration(s.RemainingSeconds) * time.Second).In(londonZone).Format("15:04")
+	} else {
+		// If total treatment time (RTT) is greater than half of TTT, Next Event is "Half Time"
 		s.HalfTimeRemainingSeconds = halfTimeThreshold - s.ElapsedSeconds
 		s.NextEvent = "Half Time"
 		s.NextEventMinutes = int(math.Ceil(float64(s.HalfTimeRemainingSeconds) / 60.0))
 		s.NextEventTime = now.Add(time.Duration(s.HalfTimeRemainingSeconds) * time.Second).In(londonZone).Format("15:04")
-	} else {
-		s.HalfTimeRemainingSeconds = 0
-		s.NextEvent = "Treatment Ends"
-		s.NextEventMinutes = int(math.Ceil(float64(s.RemainingSeconds) / 60.0))
-		s.NextEventTime = now.Add(time.Duration(s.RemainingSeconds) * time.Second).In(londonZone).Format("15:04")
 	}
-	s.EndWarningActive = s.RemainingSeconds > 0 && s.RemainingSeconds <= 900
+	// FR-006: End Warning active when remaining seconds ≤ 900 (15 minutes)
+	s.EndWarningActive = s.RemainingSeconds <= endWarningThreshold && s.RemainingSeconds > 0
 	s.FinishTime = now.Add(time.Duration(s.RemainingSeconds) * time.Second).In(londonZone).Format("15:04")
 }
 

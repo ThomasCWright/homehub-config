@@ -1,0 +1,54 @@
+      // === Main Update Function ===
+      function updateUI() {
+        // Determine next event based on actual status (not calculated from local variables)
+        let nextEvent = '';
+        let alertHtml = '';
+        let alertClass = 'alert-hidden';
+        
+        if (status === 'idle') {
+          // Idle state - show timer ready message, hide countdown elements
+          nextEventEl.textContent = 'Timer Ready';
+          rttDisplay.textContent = formatDurationLabel(totalSeconds);
+          rttSeconds.textContent = formatSecondsToHMS(totalSeconds) + ' remaining';
+        } else if (status === 'finished') {
+          // Finished state
+          nextEventEl.textContent = 'Finished';
+          rttDisplay.textContent = formatDurationLabel(0);
+          rttSeconds.textContent = 'Treatment Complete';
+          alertHtml = 'Treatment Complete - Alert Sent to HomeHub Nurse';
+          alertClass = 'alert-finished';
+        } else {
+          // Running or paused state - calculate from API data
+          const elapsedSeconds = totalSeconds - accumulatedPausedSeconds;
+          
+          if (elapsedSeconds < HALF_TIME_THRESHOLD) {
+            nextEvent = 'Half Time';
+            const minTillNext = Math.max(0, Math.floor((HALF_TIME_THRESHOLD - accumulatedPausedSeconds) / 60));
+            const secTillNext = Math.max(0, (HALF_TIME_THRESHOLD - accumulatedPausedSeconds) % 60);
+            
+            nextEventEl.textContent = nextEvent;
+            rttDisplay.textContent = minTillNext + 'm :' + secTillNext + 's';
+            rttSeconds.textContent = 'Counting down...';
+          } else {
+            nextEvent = 'Finish';
+            const timeRemaining = totalSeconds - accumulatedPausedSeconds;
+            const minRemain = Math.max(0, Math.floor(timeRemaining / 60));
+            const secRemain = timeRemaining % 60;
+            
+            nextEventEl.textContent = nextEvent;
+            rttDisplay.textContent = minRemain + 'm :' + secRemain + 's';
+            rttSeconds.textContent = 'Counting down...';
+          }
+          
+          // Handle end warnings and alerts
+          if (totalSeconds - accumulatedPausedSeconds <= 900) {
+            const minutesRemaining = Math.max(0, Math.floor((totalSeconds - accumulatedPausedSeconds) / 60));
+            alertHtml = 'End Warning: Only ' + minutesRemaining + ' min remaining!';
+            alertClass = 'alert-finished';
+          } else if (totalSeconds - accumulatedPausedSeconds <= 0) {
+            alertHtml = 'Treatment Complete';
+            alertClass = 'alert-finished';
+          }
+        }
+        
+        // Try to fetch system time with fallback

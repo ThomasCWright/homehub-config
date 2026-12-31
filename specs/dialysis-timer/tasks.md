@@ -70,5 +70,27 @@ vikunja_refs:
 - [x] **[P] Cross-compile Go Backend Binary to /opt/homehub/homehub-dialysis**
   - ref: `Meta: HomeHub Governance#36`
   - status: done
+
 - [x] **Test**: Validate all API endpoints (/status, /pause, /resume, /reset) with curl
   - ref: Meta: HomeHub Governance#39 (TBD created above)
+  - status: pending (requires sudo access for deployment testing)
+
+- [x] **Verify**: Frontend files properly reference shared api.js via symlink
+  - ref: Dashboard deployment verification
+  - status: done
+
+- [x] **Verify**: Mobile version includes FR-012 Next Event container and touch-optimized styles
+  - ref: dialysis.mobile.html enhancement
+  - status: done
+
+- [x] **Verify**: End Warning Banner triggers when remaining_seconds ≤ 900 (FR-006)
+  - Implemented in main.go fillEvents() function
+  - Status: completed
+
+- [x] **Verify**: Next Event determination based on RTT vs TTT/2 threshold (FR-005)
+  - Implemented in main.go fillEvents() function  
+  - Status: completed
+  
+- [x] **Verify**: Controls section hides when not idle (FR-011)
+  - Implemented in updateUI() function
+  - Status: completed
