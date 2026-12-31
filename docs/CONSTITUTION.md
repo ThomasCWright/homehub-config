@@ -26,12 +26,12 @@
 - A task is only **Done** when `docs/ARCHITECTURE.md` and `docs/VISION.md` are updated to reflect the new baseline.
 
 ## 7. Anti-Hallucination & Atomic Execution
-- **Inspect Files Directly:** Always use `read_file`, `search_files`, or `list_files` to inspect workspace files and `.git` logs/status—never run shell commands just to read files or view `git log`/`git status` over Remote-SSH.
+- **Inspect Files Directly:** Always use `read_files`, `search_codebase `, or `search_codebase ` to inspect workspace files and `.git` logs/status—never run shell commands just to read files or view `git log`/`git status` over Remote-SSH.
 - **Verify Before Referencing:** Never guess file paths, `.git` internals, or third-party Go packages. Only reference files confirmed in the workspace.
 - **Standard Library First:** In Go, use ONLY the Go standard library unless an external module is already present in `go.mod`.
 - **No Stubs or Placeholders:** Never write `// TODO` or `// Implement logic here` comments. Write complete, compilable code for the single active Vikunja ticket.
 - **In-Place Checklist Updates:** When marking a task complete in `specs/<capability>/tasks.md`, update the existing `- [ ] **<project#index>**` line to `- [x] **<project#index>**` in place—never append a duplicate line.
-- **No `speckit` or `specify` CLI Execution:** There is NO `speckit` binary installed on this system—never run `speckit ...` or `specify ...` in the terminal. All Spec-Kit workflows are executed directly via `read_file`, `write_to_file`, `replace_in_file`, `list_files`, and the `vikunja` MCP server.
+- **No `speckit` or `specify` CLI Execution:** There is NO `speckit` binary installed on this system—never run `speckit ...` or `specify ...` in the terminal. All Spec-Kit workflows are executed directly via `read_files`, `editor`, `editor`, `search_codebase `, and the `vikunja` MCP server.
 
 ## 8. Vikunja MCP Rules & Output Formatting
 - Use `list` (e.g., `project: "Inbox"`) on the `vikunja` MCP server when listing tasks in a specific project or checking `Backlog` items; use `board` only for active cross-project work (`Ready`, `In Progress`, `Verify & Document`).

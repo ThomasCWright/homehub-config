@@ -1,14 +1,28 @@
-# HomeHub Constitution & Cline Execution Rules
+# HomeHub Cline Execution & Governance Rules
 
-- Always read and strictly obey `docs/CONSTITUTION.md` on every task.
-- **Canonical Repo Layout:** Backend Go services belong ONLY in `cmd/<app>/` (built to `/opt/homehub/`) and web frontends ONLY in `dashboard/<app>.html` (deployed to `/var/www/homehub`). Never create or modify files under legacy `speckit-backend/` directories unless explicitly instructed.
-- **Anti-Hallucination & Atomic Tickets:** Verify file paths before referencing them; in Go, use only the standard library plus modules already in `go.mod` (`CGO_ENABLED=0`); never write `// TODO` or stub placeholders.
-- **In-Place Checklist Updates:** When marking a task complete in `specs/<capability>/tasks.md`, use `replace_in_file` to change `- [ ] **<ref>**` to `- [x] **<ref>**` in place—never append a duplicate line.
+## 1. Tool & File Editing Protocol (CRITICAL)
+- Use ONLY built-in tools: `read_files`, `search_codebase`, `editor`, `run_commands`, `ask_question`, and `vikunja__*` MCP tools. Never call legacy tools (`read_file`, `write_to_file`, `replace_in_file`) or run `cat`/`grep`/`ls` in `run_commands`.
+- When calling `editor`, ALWAYS pass `path` first, followed by `old_text` and `new_text` (use `old_text: ""` for new files).
+- NEVER output `<<<<<<< SEARCH` / `>>>>>>> REPLACE` diff markers.
+- Keep `editor` calls small (under ~80 lines per call) so JSON arguments never truncate.
+- **NEVER read compiled binaries or databases:** Never call `read_files` on `/opt/homehub/*`, `*.db`, `*.sqlite`, or any non-text file. Inspect Go source files in `cmd/` instead.
 
-## Strict Spec Kit Phase Boundaries
-- **Read-Only Codebase During Spec/Plan/Tasks:** When running `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, or `/speckit-checklist` (with either `-` or `.`), you are **STRICTLY FORBIDDEN** from creating, editing, or deleting application files in `cmd/`, `dashboard/`, `scripts/`, or `speckit-backend/` (`*.go`, `*.html`, `*.js`, `*.css`, `*.sh`).
-- **Allowed Write Targets by Phase:**
-  - `/speckit-specify` & `/speckit-clarify`: `.specify/feature.json`, `specs/<capability>/spec.md`, `specs/<capability>/checklists/requirements.md` ONLY.
-  - `/speckit-plan`: `specs/<capability>/plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` ONLY.
-  - `/speckit-tasks`: `specs/<capability>/tasks.md` (plus Vikunja child tickets) ONLY.
-- **Mandatory Stop Gate:** Immediately after completing the phase's `Completion Report`, STOP execution and wait for the user's explicit next command. Never auto-execute `handoffs` into `/speckit-implement`.
+
+## 2. Architecture & Engineering Constraints
+- **Zero-Docker / Zero-Python:** Backend services MUST be static Go (`CGO_ENABLED=0`, compiled to `/opt/homehub/<app>` from `cmd/<app>/main.go`) using only standard library + existing `go.mod` modules (`modernc.org/sqlite`). Scripts must be POSIX `bash`.
+- **Web & SELinux:** Frontend files live in `dashboard/<app>.html` and deploy to `/var/www/homehub` via `scripts/deploy-dashboard.sh` (`Caddy` runs with `ProtectHome=true`). APIs route via `/<service>/api/*` to `localhost:<port>`.
+- **Accessibility:** UIs are for elderly parents near a TV—use high contrast, large targets, plain English, and `Europe/London` wall-clock times.
+- **No Stubs:** Never write `// TODO` or placeholder comments. Read `docs/CONSTITUTION.md` only during `/speckit-plan` or `/speckit-implement` if full system details are needed.
+
+## 3. Spec Kit Phase Write-Locks
+- **Read-Only Codebase:** During `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, or `/speckit-checklist`, NEVER create/edit/delete files in `cmd/`, `dashboard/`, `scripts/`, or `speckit-backend/`.
+- **Allowed Write Targets:**
+  - `specify` / `clarify`: `.specify/feature.json`, `specs/<capability>/spec.md`, `specs/<capability>/checklists/requirements.md` ONLY.
+  - `plan`: `specs/<capability>/plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` ONLY.
+  - `tasks`: `specs/<capability>/tasks.md` + Vikunja child tickets ONLY.
+- **Mandatory Stop Gate:** Stop immediately after outputting a phase's `Completion Report`. Never auto-execute handoffs.
+
+## 4. Vikunja State & Definition of Done
+- **Order of Operations:** Always update `specs/<capability>/tasks.md` (`- [ ] **<ref>**` -> `- [x] **<ref>**` in place) BEFORE calling `vikunja__push`.
+- **Parent-Child Alignment:** Never move a parent ticket to `Done` until `vikunja__pull` confirms all child subtasks are `Done`.
+- **Traceability:** Reference `[<project>#<index>]` (or `[done <project>#<index>]`) in Git commits so `/opt/homehub/vikunja-sync commit` updates Vikunja. Update `docs/ARCHITECTURE.md` and `docs/VISION.md` when closing a capability.

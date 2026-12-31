@@ -18,7 +18,7 @@
 | **Fedora HomeHub** | **Audio & Mic I/O** | AMD Radeon HD Audio (HDMI), AMD Audio Coprocessor (rev 63), Ryzen HD Audio, front `3.5mm` combo jack + built-in `DMIC` |
 | **Fedora HomeHub** | **Expansion & Ports** | 2x `2.5GbE` RJ45, Wi-Fi 6E / BT 5.3, 2x `USB4` (40Gbps), 4x `USB 3.2 Gen 2 Type-A`, `HDMI 2.1`, `DP 1.4`, `OCuLink` |
 | **Fedora HomeHub** | **Storage** | 814 GiB LUKS-encrypted NVMe (`/` and `/recordings`, `~765 GiB` free; 2x M.2 2280 PCIe 4.0 slots) |
-| **Windows Worker**<br>(`win-desktop`) | **Hardware** | Windows 11 workstation (heavy GPU/CPU compute node — *document exact GPU/RAM specs here when next awake*) |
+| **Windows Worker**<br>(`win-desktop` / `DAW`) | **Hardware** | Windows 11 workstation (`RTX 4070 SUPER 12 GB VRAM`, native Ollama on port `11434` running `qwen2.5:14b` & `qwen2.5-coder:14b`) |
 
 ---
 
@@ -62,10 +62,10 @@
 * **Windows Setup:** Native OpenSSH Server enabled (`Automatic`), Fedora's `ed25519` public key registered in `administrators_authorized_keys` (`Administrators:F` and `SYSTEM:F` ACLs).
 * **SSH Config (`~/.ssh/config`):** Configured with `BatchMode yes` and `ConnectTimeout 4` so OliveTin actions fail fast when the desktop is asleep.
 
-### 3.5 Git-to-Vikunja Hook (.git/hooks/post-commit)
-* **Automated Vikunja Sync (`.git/hooks/post-commit`)**:
-  * Tracked in `scripts/post-commit-vikunja.py` and installed in `.git/hooks/post-commit`.
-  * Commits referencing `[#ID]` automatically log the short commit hash, subject, and modified files to the Vikunja task and advance the card to `Verify` (or `Done` when tagged `[done #ID]`).
+### 3.5 Git-to-Vikunja Hook (`.git/hooks/post-commit`)
+* **Automated Vikunja Sync (`/opt/homehub/vikunja-sync`):**
+  * Static Go binary compiled from `cmd/vikunja-sync/main.go` (`CGO_ENABLED=0`, standard library only), invoked by `.git/hooks/post-commit`.
+  * Commits referencing `[project#index]` automatically log the short commit hash, subject, and modified files to the Vikunja task and advance the card to `Verify & Document` (or `Done` when tagged `[done project#index]`).
 
 ---
 

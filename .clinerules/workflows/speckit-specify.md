@@ -23,7 +23,7 @@ Look at the accompanying text in the user's message outside this workflow blockâ
 **Execution Mode:** Stay in **Act** mode and execute all steps end-to-end without pausing to ask for confirmation or clarification. Use informed defaults grounded in `docs/CONSTITUTION.md` and existing workspace files (`cmd/`, `dashboard/`), and only stop if a mandatory external action fails.
 
 ### Step 1: Mandatory Grounding, Parent Lineage & Project Triage
-1. **Read `docs/CONSTITUTION.md`** using `read_file` and call `list_files` on `specs/` before creating any directory or file.
+1. **Read `docs/CONSTITUTION.md`** using `read_files` and call `search_codebase ` on `specs/` before creating any directory or file.
 2. **Pull Active Ticket & Walk Parent Lineage (`vikunja` MCP):**
    - Call `pull` on the target Vikunja ref from the user's message.
    - Inspect the `lineage` array returned by `pull`. If `lineage` is non-empty, its **last entry** is the **root parent capability**â€”call `pull` on that root parent ref as well so you have the original baseline requirements.
@@ -36,21 +36,21 @@ Look at the accompanying text in the user's message outside this workflow blockâ
 1. **Determine `<capability>` (`docs/CONSTITUTION.md` Sections 8 & 9):**
    - If a root parent ticket or existing directory under `specs/` matches the domain (even if empty), you **MUST** reuse that exact parent capability slug (`specs/<capability>/`). **NEVER** create a sub-folder like `specs/<capability>-mobile/` for refinements or enhancements.
    - Only generate a new 2â€“4 word kebab-case capability slug when introducing a brand-new standalone capability with no existing parent or folder in `specs/`.
-2. **Persist `.specify/feature.json` Immediately (`write_to_file`):**
+2. **Persist `.specify/feature.json` Immediately (`editor`):**
    - Write `.specify/feature.json` right now so all downstream commands (`/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`) locate `specs/<capability>` automatically:
      ```json
      {
        "feature_directory": "specs/<capability>"
      }
      ```
-3. **Load Spec Template (`read_file`):**
-   - Read `.specify/templates/spec-template.md` using `read_file` (do not run shell scripts just to read the template).
+3. **Load Spec Template (`read_files`):**
+   - Read `.specify/templates/spec-template.md` using `read_files` (do not run shell scripts just to read the template).
 
 ### Step 3: Inspect Existing Code & Write `specs/<capability>/spec.md`
-1. **Inspect Existing Implementation (`read_file`):**
-   - Call `list_files` on `cmd/` and `dashboard/`, then call `read_file` on any existing Go backend (`cmd/<app>/main.go`) and web frontend (`dashboard/<app>.html`) for this capability **before** writing `spec.md`.
-2. **Write Complete `specs/<capability>/spec.md` (`write_to_file`):**
-   - **Never run `touch` to create empty files**â€”use `write_to_file` directly.
+1. **Inspect Existing Implementation (`read_files`):**
+   - Call `search_codebase ` on `cmd/` and `dashboard/`, then call `read_files` on any existing Go backend (`cmd/<app>/main.go`) and web frontend (`dashboard/<app>.html`) for this capability **before** writing `spec.md`.
+2. **Write Complete `specs/<capability>/spec.md` (`editor`):**
+   - **Never run `touch` to create empty files**â€”use `editor` directly.
    - Start with YAML frontmatter listing both the active ref and root parent ref (if any):
      ```yaml
      ---
@@ -61,14 +61,14 @@ Look at the accompanying text in the user's message outside this workflow blockâ
        - <root parent project#index>
      ---
      ```
-   - **If `specs/<capability>/spec.md` does not exist yet (or is empty) while a `Done` parent ticket exists:** First reverse-engineer the baseline requirements from the `Done` parent ticket and live code (`cmd/`, `dashboard/`), then append clearly labeled refinement requirements (`FR-*`) for the active ticket in the same `write_to_file` pass.
+   - **If `specs/<capability>/spec.md` does not exist yet (or is empty) while a `Done` parent ticket exists:** First reverse-engineer the baseline requirements from the `Done` parent ticket and live code (`cmd/`, `dashboard/`), then append clearly labeled refinement requirements (`FR-*`) for the active ticket in the same `editor` pass.
    - **If `specs/<capability>/spec.md` already exists:** Preserve the baseline requirements, append the active ref to `vikunja_refs`, and add the new refinement requirements.
    - Keep `spec.md` focused on **WHAT** and **WHY** (no implementation code), using informed defaults (max 3 `[NEEDS CLARIFICATION]` markers only where no safe default exists).
 
 ### Step 4: Specification Quality Validation
-1. **Create Spec Quality Checklist (`write_to_file`):** Generate `specs/<capability>/checklists/requirements.md` validating Content Quality, Requirement Completeness, and Feature Readiness.
+1. **Create Spec Quality Checklist (`editor`):** Generate `specs/<capability>/checklists/requirements.md` validating Content Quality, Requirement Completeness, and Feature Readiness.
 2. **Validate & Resolve Clarifications:**
-   - Review `spec.md` against `docs/CONSTITUTION.md` and the checklist; fix any non-clarification gaps via `replace_in_file`.
+   - Review `spec.md` against `docs/CONSTITUTION.md` and the checklist; fix any non-clarification gaps via `editor`.
    - If `[NEEDS CLARIFICATION]` markers remain (max 3), present them sequentially (`Q1`, `Q2`, `Q3`) with suggested options (`A`, `B`, `C`, `Custom`) and recommended defaults, wait for user answers, integrate them into `spec.md`, and update `checklists/requirements.md`.
 
 ## Completion Report

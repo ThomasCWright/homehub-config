@@ -19,10 +19,10 @@ Look at the accompanying text in the user's message outside this workflow blockâ
 
 **Execution Mode:** Stay in **Act** mode and execute all steps end-to-end without pausing to ask for confirmation or clarification. Use informed defaults grounded in `docs/CONSTITUTION.md` and existing workspace files (`cmd/`, `dashboard/`), and only stop if a mandatory external action fails.
 
-### Step 1: Load Feature Directory & Design Artifacts (`read_file`)
-1. Read `.specify/feature.json` via `read_file` to get `feature_directory` (`specs/<capability>`).
-2. Read `specs/<capability>/plan.md`, `specs/<capability>/spec.md` (for the active parent `vikunja_refs` entry), `docs/CONSTITUTION.md`, and `.specify/templates/tasks-template.md` via `read_file`.
-3. Read any optional artifacts present in `specs/<capability>/` (`data-model.md`, `contracts/`, `research.md`, `quickstart.md`) via `read_file`.
+### Step 1: Load Feature Directory & Design Artifacts (`read_files`)
+1. Read `.specify/feature.json` via `read_files` to get `feature_directory` (`specs/<capability>`).
+2. Read `specs/<capability>/plan.md`, `specs/<capability>/spec.md` (for the active parent `vikunja_refs` entry), `docs/CONSTITUTION.md`, and `.specify/templates/tasks-template.md` via `read_files`.
+3. Read any optional artifacts present in `specs/<capability>/` (`data-model.md`, `contracts/`, `research.md`, `quickstart.md`) via `read_files`.
 
 ### Step 2: Decompose Plan into Atomic Single-File Tasks
 1. Group tasks cleanly across phases (`Phase 1: Setup/Schema` -> `Phase 2: Foundational` -> `Phase 3+: User Stories P1, P2...` -> `Final Phase: Deployment & Docs`), ordered within each story as:
@@ -41,7 +41,7 @@ Look at the accompanying text in the user's message outside this workflow blockâ
    ```
 3. Capture the exact `<project#index>` ref returned by each `create` tool response verbatim.
 
-### Step 4: Write `specs/<capability>/tasks.md` (`write_to_file`)
+### Step 4: Write `specs/<capability>/tasks.md` (`editor`)
 1. Follow `.specify/templates/tasks-template.md` for phase headers, story goals, independent test criteria, and dependency notes.
 2. **CRITICAL CHECKLIST FORMAT (HomeHub + Spec-Kit):** Every task line MUST use the exact `<project#index>` ref returned by Vikunja in plain bold text:
    ```markdown

@@ -43,9 +43,9 @@ vikunja_refs:
 - [x] **[P] Create Mobile Frontend HTML in dashboard/dialysis.mobile.html**
   - ref: `Meta: HomeHub Governance#32`
   - status: done
-- [ ] **[P] Create Desktop Frontend HTML in dashboard/dialysis.html**
+- [x] **[P] Create Desktop Frontend HTML in dashboard/dialysis.html**
   - ref: `Meta: HomeHub Governance#33`
-  - status: ready
+  - status: done
 
 ## Phase 4: US2/US3 Additional Features 🔧
 - [x] **[P] Implement Pause/Resume API in cmd/dialysis/main.go**
@@ -59,12 +59,12 @@ vikunja_refs:
 - [x] **[P] Create Systemd Service Unit for homehub-dialysis**
   - ref: `Meta: HomeHub Governance#34`
   - status: done
-- [ ] **[P] Create Deployment Script in scripts/deploy-dashboard.sh**
+- [x] **[P] Create Deployment Script in scripts/deploy-dashboard.sh**
   - ref: `Meta: HomeHub Governance#35`
-  - status: ready
-- [ ] **[P] Update Caddy Reverse-Proxy Configuration for /dialysis/api/**
+  - status: done
+- [x] **[P] Update Caddy Reverse-Proxy Configuration for /dialysis/api/**
   - ref: `Meta: HomeHub Governance#39`
-  - status: ready
+  - status: done
 
 ## Phase 5: Build & Test ✅
 - [x] **[P] Cross-compile Go Backend Binary to /opt/homehub/homehub-dialysis**
