@@ -70,8 +70,15 @@ for file in "${DEPLOYED_FILES[@]}"; do
   fi
 done
 
-# Copy dialysis subdirectory files (api.js, style.css, index.html)
+# Copy dialysis subdirectory files (api.js, style.css, index.html, mobile.html)
 log "Copying dialysis subdirectory files..." || true
+
+# Create dialysis subdirectory if it doesn't exist (for new deployment)
+if [[ ! -d "${WEB_ROOT}/dialysis" ]]; then
+  sudo mkdir -p "${WEB_ROOT}/dialysis"
+  log "${GREEN}✓ Created: ${WEB_ROOT}/dialysis" || true
+fi
+
 for file in api.js style.css index.html mobile.html; do
   src_file="${DASHBOARD_SRC}/dialysis/${file}"
   if [[ -f "${src_file}" ]]; then
