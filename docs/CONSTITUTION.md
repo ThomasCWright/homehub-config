@@ -28,6 +28,19 @@
 - **Proof of Verification:** Before moving a ticket to `Done`, the agent or developer must record the executed test commands/checks and their passing outputs in the Vikunja ticket comments (or `tasks.md` verification log).
 - A task is only **Done** when `docs/ARCHITECTURE.md` and `docs/VISION.md` are updated to reflect the new baseline.
 
+### Documentation Folder Structure Rules (HomeHub Constitution §6.1)
+- **`docs/` (Platform-Wide Only):** Store ONLY platform-wide governance documents that apply to the entire HomeHub system:
+  - `ARCHITECTURE.md` — System service matrix and current baseline
+  - `VISION.md` — System vision, functional specification & gap pipeline
+  - `CONSTITUTION.md` — Engineering constitution with core governance rules
+  - `DEPLOYMENT.md` — Platform deployment and build practices
+  - `PROJECT-OPERATIONAL-DISCIPLINE.md` — Vikunja state management guide
+- **`specs/<feature>/` (Feature-Specific):** All feature-specific documentation MUST live in capability folders under `specs/`:
+  - `specs/dialysis-timer/` — Dialysis Timer feature
+  - `specs/vikunja-sync/` — Vikunja sync implementation
+  - `specs/remove-python-from-homehub/` — Python removal initiative
+  - Future features follow the same pattern: `specs/<capability-name>/`
+- **Migration Policy:** If a file in `docs/` references a specific feature (binary paths, deployment steps, acceptance criteria), move it to `specs/<feature>/`. Never keep feature-specific content in `docs/`.
 
 ## 7. Anti-Hallucination & Atomic Execution
 - **Inspect Files Directly:** Always use `read_files`, `search_codebase `, or `search_codebase ` to inspect workspace files and `.git` logs/status—never run shell commands just to read files or view `git log`/`git status` over Remote-SSH.

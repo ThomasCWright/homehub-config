@@ -14,9 +14,21 @@
 - **Zero-Docker / Zero-Python:** Backend services MUST be static Go (`CGO_ENABLED=0`, compiled to `/opt/homehub/<app>` from `cmd/<app>/main.go`) using only standard library + existing `go.mod` modules (`modernc.org/sqlite`). Scripts must be POSIX `bash`.
 - **Web & SELinux:** Multi-file frontend apps live in dedicated subdirectories under dashboard/<app>/ (e.g., dashboard/dialysis/index.html, mobile.html, api.js, style.css) and deploy recursively to /var/www/homehub via scripts/deploy-dashboard.sh (regular files only, no symlinks). (`Caddy` runs with `ProtectHome=true`). APIs route via `/<service>/api/*` to `localhost:<port>`.
 - **Accessibility:** UIs are for elderly parents near a TV—use high contrast, large targets, plain English, and `Europe/London` wall-clock times.
-- **No Stubs:** Never write `// TODO` or placeholder comments. Read `docs/CONSTITUTION.md` only during `/speckit-plan` or `/speckit-implement` if full system details are needed.
+- **No Stubs:** Never write `// TODO` or placeholder comments. Read `.clinerules/homehub-constitution.md` only during `/speckit-plan` or `/speckit-implement` if full system details are needed.
 
-
+### Documentation Folder Structure Rules
+- **`docs/` (Platform-Wide Only):** Store ONLY platform-wide governance documents that apply to the entire HomeHub system:
+  - `ARCHITECTURE.md` — System service matrix and current baseline
+  - `VISION.md` — System vision, functional specification & gap pipeline
+  - `CONSTITUTION.md` — Engineering constitution with core governance rules
+  - `DEPLOYMENT.md` — Platform deployment and build practices
+  - `PROJECT-OPERATIONAL-DISCIPLINE.md` — Vikunja state management guide
+- **`specs/<feature>/` (Feature-Specific):** All feature-specific documentation MUST live in capability folders under `specs/`:
+  - `specs/dialysis-timer/` — Dialysis Timer feature
+  - `specs/vikunja-sync/` — Vikunja sync implementation
+  - `specs/remove-python-from-homehub/` — Python removal initiative
+  - Future features follow the same pattern: `specs/<capability-name>/`
+- **Migration Policy:** If a file in `docs/` references a specific feature (binary paths, deployment steps, acceptance criteria), move it to `specs/<feature>/`. Never keep feature-specific content in `docs/`.
 
 ## 3. Spec Kit Phase Write-Locks
 - **Read-Only Codebase:** During `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, or `/speckit-checklist`, NEVER create/edit/delete files in `cmd/`, `dashboard/`, `scripts/`, or `speckit-backend/`.
