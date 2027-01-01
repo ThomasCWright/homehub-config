@@ -19,6 +19,12 @@ readonly SELINUX_LABEL_SCRIPT="/usr/sbin/restorecon"
 readonly DEPLOYED_FILES=(
   "style.css"           # Consolidated shared styles from dashboard/
 )
+
+# Additional canonical files to deploy to /dialysis/ subdirectory
+CANONICAL_FILES=(
+  "index.html"          # Main dialysis page at canonical path
+  "mobile.html"         # Mobile version
+)
 readonly CMD_DIR="${HOMEHUB_CONFIG_DIR}/cmd/dialysis"
 readonly BACKEND_SRC="${CMD_DIR}/main.go"
 readonly BACKEND_BINARY="/opt/homehub/homehub-dialysis"
