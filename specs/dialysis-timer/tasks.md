@@ -32,9 +32,9 @@ vikunja_refs:
   - status: completed
 
 ## Phase 2: Foundational Setup ✅
-- [ ] **[P] Setup SQLite Backend in cmd/dialysis/main.go**
+- [x] **[P] Setup SQLite Backend in cmd/dialysis/main.go**
   - ref: `Meta: HomeHub Governance#30`
-  - status: ready
+  - status: done
 
 ## Phase 3: Core Functionality (MVP) ✅
 - [ ] **[P] Implement /status GET endpoint in cmd/dialysis/main.go**
