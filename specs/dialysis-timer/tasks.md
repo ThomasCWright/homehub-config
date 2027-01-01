@@ -133,3 +133,6 @@ vikunja_refs:
 - [ ] **Verify**: Controls section hides when not idle (FR-011)
   - Implemented in updateUI() function
   - Status: ready
+- [x] **[P] Reconcile api.js selectors with updated index.html structure, eliminate runtime errors from obsolete element references**
+  - ref: Meta: HomeHub Governance#39
+  - status: done
