@@ -6,8 +6,8 @@ set -euo pipefail
 # =============================================================================
 # Capability: Dialysis Timer (Meta: HomeHub Governance#7)
 # Vikunja Ref: Meta: HomeHub Governance#35
-# Description: Deploys dialysis.html and dialysis.mobile.html to /var/www/homehub/
-#              with SELinux relabeling and verification.
+# Description: Deploys consolidated dashboard to /var/www/homehub/
+#              with SELinux relabeling and verification. Canonical path is /dialysis/index.html
 # =============================================================================
 
 readonly HOMEHUB_CONFIG_DIR="/home/thomaswright/homehub-config"
@@ -61,26 +61,9 @@ else
 fi
 
 # =============================================================================
-# Step 2: Clean Up Legacy Files (remove old HTML root-level files)
+# Step 2: Deploy Dashboard Files (styles only - canonical /dialysis/index.html)
 # =============================================================================
-log "Cleaning up legacy files from web root..." || true
-
-for legacy_file in dialysis.html dialysis.mobile.html; do
-  legacy_path="${WEB_ROOT}/${legacy_file}"
-  if [[ -f "${legacy_path}" ]]; then
-    sudo rm -fv "${legacy_path}"
-    log "${GREEN}✓ Removed legacy: ${legacy_file}" || true
-  else
-    log "${YELLOW}⚠ Legacy file not found: ${legacy_path}" || true
-  fi
-done
-
-log "Legacy files cleaned up." || true
-
-# =============================================================================
-# Step 2a: Copy Dashboard Files to Web Root (styles only, no legacy HTML)
-# =============================================================================
-log "Copying dashboard files to ${WEB_ROOT}..." || true
+log "Deploying consolidated dashboard styles..." || true
 
 for file in "${DEPLOYED_FILES[@]}"; do
   src_file="${DASHBOARD_SRC}/${file}"
@@ -92,10 +75,9 @@ for file in "${DEPLOYED_FILES[@]}"; do
   fi
 done
 
-# Copy dialysis subdirectory files (api.js, style.css, index.html, mobile.html)
-log "Copying dialysis subdirectory files..." || true
+# Deploy canonical dialysis subdirectory files (no legacy root-level HTML)
+log "Deploying dialysis subdirectory to canonical path /dialysis/..." || true
 
-# Create dialysis subdirectory if it doesn't exist (for new deployment)
 if [[ ! -d "${WEB_ROOT}/dialysis" ]]; then
   sudo mkdir -p "${WEB_ROOT}/dialysis"
   log "${GREEN}✓ Created: ${WEB_ROOT}/dialysis" || true
@@ -118,9 +100,7 @@ if [[ -f "${src_file}" ]]; then
   log "${GREEN}✓ Copied: api.js -> ${WEB_ROOT}/api.js (for backwards compatibility)" || true
 fi
 
-# =============================================================================
-# Step 3b: Build and Deploy Go Backend Binary
-# =============================================================================
+log "Dashboard files deployed successfully." || true
 log "Building dialysis backend binary..." || true
 
 if [[ -f "${BACKEND_SRC}" ]]; then
@@ -244,8 +224,8 @@ fi
 # =============================================================================
 log "${GREEN}=== Deployment Complete ===" || true
 log "Dashboard is available at:" || true
-log "  Desktop:     http://192.168.0.119/dialysis/" || true
-log "  Mobile:      http://192.168.0.119/dialysis.mobile.html" || true
+log "  Canonical:   http://192.168.0.119/dialysis/index.html" || true
+log "  Mobile:      http://192.168.0.119/dialysis/mobile.html" || true
 log "${GREEN}Ensure Caddy is configured to serve /dialysis/* from ${WEB_ROOT}/" || true
 echo ""
 log "To restart the backend service (if compiled), run:" || true

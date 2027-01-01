@@ -41,7 +41,7 @@
 
 ### 3.1 Caddy Web Server (Port 80)
 * **Systemd Sandbox:** Fedora's `caddy.service` enforces `ProtectHome=true`, blocking reads from `/home`. Active web root is `/var/www/homehub` (SELinux type `httpd_sys_content_t`).
-* **Deployment & Routing:** Edit files in `~/homehub-config/dashboard/` (`index.html`, `refine.html`, `dialysis.html`), then run `~/homehub-config/scripts/deploy-dashboard.sh` to copy assets to `/var/www/homehub` and run `restorecon`. Caddy also reverse-proxies `/refine/api/*` to `localhost:8099` (`homehub-refiner.service`) and `/dialysis/api/*` to `localhost:8100` (`homehub-dialysis.service`).
+* **Deployment & Routing:** Edit files in `~/homehub-config/dashboard/` (`index.html`, `refine.html`, `dialysis/index.html`), then run `~/homehub-config/scripts/deploy-dashboard.sh` to copy assets to `/var/www/homehub` and run `restorecon`. Caddy also reverse-proxies `/refine/api/*` to `localhost:8099` (`homehub-refiner.service`) and `/dialysis/api/*` to `localhost:8100` (`homehub-dialysis.service`).
 
 ### 3.2 OliveTin Task Runner (Port 1337)
 * **Service Unit:** Runs as user `thomaswright` via `/etc/systemd/system/olivetin.service` with `-configdir /home/thomaswright/homehub-config/olivetin`.

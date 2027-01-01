@@ -31,7 +31,7 @@ This document records technical decisions, alternatives considered, and rational
 - File-based storage fits HomeHub constraints
 
 ### D-003: Frontend Architecture
-**Decision**: Shared `dashboard/api.js` client imported by `dialysis.html` and `dialysis.mobile.html`
+**Decision**: Shared `dashboard/api.js` client imported by `dialysis/index.html` and `dialysis/mobile.html`
 **Rationale**:
 - Keeps HTML files small so LLM edits never truncate closing `<script>` tags
 - Single source of truth for polling (`/dialysis/api/status`) and control calls (`/start`, `/pause`, `/resume`, `/reset`)

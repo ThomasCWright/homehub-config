@@ -377,7 +377,7 @@ a.card-featured .card-desc { font-size: 1.1rem; color: #e2e8f0; }
   display: none !important;
 }
 
-/* Metric boxes for dialysis.html layout */
+/* Metric boxes for dialysis/index.html layout */
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

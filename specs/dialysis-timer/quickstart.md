@@ -102,7 +102,7 @@ Deploy the entire `dashboard/` directory recursively (regular files only, no sym
 Or manually:
 
 ```bash
-sudo rm -f /var/www/homehub/dialysis.html /var/www/homehub/dialysis.mobile.html /var/www/homehub/api.js
+sudo rm -f /var/www/homehub/dialysis/index.html /var/www/homehub/dialysis/mobile.html /var/www/homehub/api.js
 sudo mkdir -p /var/www/homehub/dialysis
 sudo cp -r /home/thomaswright/homehub-config/dashboard/* /var/www/homehub/
 sudo restorecon -Rv /var/www/homehub

@@ -49,7 +49,7 @@ vikunja_refs:
     - Created `dashboard/dialysis/style.css` (5908 bytes) with high-contrast, touch-optimized styling
     - Created `dashboard/dialysis/mobile.html` (6798 bytes) using shared `/dialysis/style.css`, `/dialysis/api.js`, and responsive design
     - Mobile.html includes: Next Event container (FR-012), touch-optimized buttons (min-height 52px), end warning banner, polling every 5s
-- [x] **[P] Create Desktop Frontend HTML in dashboard/dialysis.html**
+- [x] **[P] Create Desktop Frontend HTML in dashboard/dialysis/index.html**
   - ref: `Meta: HomeHub Governance#33`
   - status: done
   - **Verification**: 
@@ -90,7 +90,7 @@ vikunja_refs:
   - **Verification**:
     - Extracted global theme CSS from `dashboard/index.html` (lines 7-80) into `dashboard/style.css` with shared dark theme variables
     - Merged dialysis-specific styles from `dashboard/dialysis/style.css` into consolidated file
-    - Updated `dashboard/index.html` line 90: changed `/dialysis.html` → `/dialysis/`
+    - Updated `dashboard/index.html` line 90: changed `/dialysis/index.html` → `/dialysis/`
     - Updated `scripts/deploy-dashboard.sh`:
       - Added `style.css` to DEPLOYED_FILES array (line 18)
       - Commented recursive deployment of dashboard/* at lines 198-200
