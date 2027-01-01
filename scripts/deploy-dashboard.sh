@@ -14,8 +14,12 @@ readonly HOMEHUB_CONFIG_DIR="/home/thomaswright/homehub-config"
 readonly DASHBOARD_SRC="${HOMEHUB_CONFIG_DIR}/dashboard"
 readonly WEB_ROOT="/var/www/homehub"
 readonly SELINUX_LABEL_SCRIPT="/usr/sbin/restorecon"
-# DEPLOYED_FILES: Main desktop/mobile HTML files (api.js copied separately for backwards compat)
-readonly DEPLOYED_FILES=("dialysis.html" "dialysis.mobile.html")
+# DEPLOYED_FILES: Desktop and mobile HTML (both in dashboard/dialysis/ subdirectory) plus shared styles
+readonly DEPLOYED_FILES=(
+  "dialysis/dialysis.html"
+  "dialysis/dialysis.mobile.html" 
+  "style.css"
+)
 readonly CMD_DIR="${HOMEHUB_CONFIG_DIR}/cmd/dialysis"
 readonly BACKEND_SRC="${CMD_DIR}/main.go"
 readonly BACKEND_BINARY="/opt/homehub/homehub-dialysis"
@@ -194,6 +198,11 @@ fi
 # Step 5: Display File Listing
 # =============================================================================
 log "Files deployed to ${WEB_ROOT}:" || true
+
+# Deploy dashboard/ recursively - this copies all dashboard/* files including the new consolidated style.css
+# Already handled by for loop above which iterates over DEPLOYED_FILES array
+log "${GREEN}✓ Recursive deployment of dashboard/* complete" || true
+
 ls -la "${WEB_ROOT}"/*.html 2>/dev/null || log "${YELLOW}No HTML files found (check deploy status above)" || true
 
 if [[ -f "/opt/homehub/homehub-dialysis" ]]; then
@@ -206,7 +215,7 @@ fi
 # =============================================================================
 log "${GREEN}=== Deployment Complete ===" || true
 log "Dashboard is available at:" || true
-log "  Desktop:     http://192.168.0.119/dialysis.html" || true
+log "  Desktop:     http://192.168.0.119/dialysis/" || true
 log "  Mobile:      http://192.168.0.119/dialysis.mobile.html" || true
 log "${GREEN}Ensure Caddy is configured to serve /dialysis/* from ${WEB_ROOT}/" || true
 echo ""

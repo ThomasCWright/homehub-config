@@ -6,6 +6,8 @@
 - NEVER output `<<<<<<< SEARCH` / `>>>>>>> REPLACE` diff markers.
 - Keep `editor` calls small (under ~80 lines per call) so JSON arguments never truncate.
 - **NEVER read compiled binaries or databases:** Never call `read_files` on `/opt/homehub/*`, `*.db`, `*.sqlite`, or any non-text file. Inspect Go source files in `cmd/` instead.
+- **Never Write Files via Shell:** Never use `cat`, `echo`, `printf`, or `tee` in `run_commands` to create or overwrite files. Always use `editor` with workspace-relative paths (e.g., `scripts/deploy-dashboard.sh`, never `/scripts/...`).
+- **Halt on Edit Loop (Max 2 Attempts):** If an `editor` call fails or leaves duplicate lines in a file, **STOP immediately and call `ask_question`**. Never attempt more than 2 edits to the same file without user confirmation.
 
 
 ## 2. Architecture & Engineering Constraints

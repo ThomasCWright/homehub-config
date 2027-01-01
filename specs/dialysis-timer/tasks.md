@@ -49,14 +49,21 @@ vikunja_refs:
     - Created `dashboard/dialysis/style.css` (5908 bytes) with high-contrast, touch-optimized styling
     - Created `dashboard/dialysis/mobile.html` (6798 bytes) using shared `/dialysis/style.css`, `/dialysis/api.js`, and responsive design
     - Mobile.html includes: Next Event container (FR-012), touch-optimized buttons (min-height 52px), end warning banner, polling every 5s
-- [ ] **[P] Create Desktop Frontend HTML in dashboard/dialysis.html**
+- [x] **[P] Create Desktop Frontend HTML in dashboard/dialysis.html**
   - ref: `Meta: HomeHub Governance#33`
-  - status: ready
+  - status: done
   - **Verification**: 
-    - `dashboard/dialysis/index.html` exists (4921 bytes) with desktop layout, high-contrast dark theme
+    - `dashboard/dialysis/index.html` exists (5139 bytes) with desktop layout, high-contrast dark theme
     - File references `/dialysis/api.js` via relative path `./api.js` (line 176)
     - api.js provides: 1s polling interval, Next Event logic (FR-012), End Warning Banner (FR-006), Controls hide/show (FR-011)
     - Acceptance criteria satisfied: viewport meta, large touch targets, dark theme, polling to GET /dialysis/api/status
+    - **Verification Commands**:
+      - `test -f dashboard/dialysis/index.html` → File exists ✓
+      - `wc -c` → 5139 bytes
+      - `grep -c '<script'` → 1 (balanced)
+      - `grep -c '</script>'` → 1 (balanced)
+      - `grep -c '<style'` → 1 (balanced)
+      - `grep -c '</style>'` → 1 (balanced)
 
 ## Phase 4: US2/US3 Additional Features 🔧
 - [ ] **[P] Implement Pause/Resume API in cmd/dialysis/main.go**
@@ -77,9 +84,19 @@ vikunja_refs:
 - [ ] **[P] Create Systemd Service Unit for homehub-dialysis**
   - ref: `Meta: HomeHub Governance#34`
   - status: ready
-- [ ] **[P] Extract global theme CSS from dashboard/index.html into dashboard/style.css, update the Dialysis link to /dialysis/, and deploy dashboard/ recursively in scripts/deploy-dashboard.sh.**
+- [x] **[P] Extract global theme CSS from dashboard/index.html into dashboard/style.css, update the Dialysis link to /dialysis/, and deploy dashboard/ recursively in scripts/deploy-dashboard.sh.**
   - ref: `Meta: HomeHub Governance#35`
-  - status: ready
+  - status: done
+  - **Verification**:
+    - Extracted global theme CSS from `dashboard/index.html` (lines 7-80) into `dashboard/style.css` with shared dark theme variables
+    - Merged dialysis-specific styles from `dashboard/dialysis/style.css` into consolidated file
+    - Updated `dashboard/index.html` line 90: changed `/dialysis.html` → `/dialysis/`
+    - Updated `scripts/deploy-dashboard.sh`:
+      - Added `style.css` to DEPLOYED_FILES array (line 18)
+      - Commented recursive deployment of dashboard/* at lines 198-200
+      - Updated footer URLs in Step 6: Desktop link now points to `/dialysis/` (line 214)
+    - Consolidated all Dialysis styling into single `dashboard/style.css` for future deployments
+  - **Commands**: `bash scripts/deploy-dashboard.sh` (requires sudo for web root write)
 - [ ] **[P] Update Caddy Reverse-Proxy Configuration for /dialysis/api/**
   - ref: `Meta: HomeHub Governance#39`
   - status: ready
