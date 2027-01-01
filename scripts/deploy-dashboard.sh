@@ -55,7 +55,24 @@ else
 fi
 
 # =============================================================================
-# Step 2: Copy Dashboard Files to Web Root
+# Step 2: Clean Up Legacy Files (remove old HTML root-level files)
+# =============================================================================
+log "Cleaning up legacy files from web root..." || true
+
+for legacy_file in dialysis.html dialysis.mobile.html; do
+  legacy_path="${WEB_ROOT}/${legacy_file}"
+  if [[ -f "${legacy_path}" ]]; then
+    sudo rm -fv "${legacy_path}"
+    log "${GREEN}✓ Removed legacy: ${legacy_file}" || true
+  else
+    log "${YELLOW}⚠ Legacy file not found: ${legacy_path}" || true
+  fi
+done
+
+log "Legacy files cleaned up." || true
+
+# =============================================================================
+# Step 2a: Copy Dashboard Files to Web Root (styles only, no legacy HTML)
 # =============================================================================
 log "Copying dashboard files to ${WEB_ROOT}..." || true
 
