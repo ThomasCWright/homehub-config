@@ -22,9 +22,13 @@ homehub-config/
 ├── cmd/dialysis/           # Go backend source
 │   └── main.go             # Main entry point for homehub-dialysis service
 ├── dashboard/              # Web root (served by Caddy)
-│   ├── dialysis.html       # Frontend for Dialysis Timer
-│   ├── dialysis.mobile.html  # Mobile-optimized version
-│   └── index.html          # Main HomeHub dashboard
+│   ├── index.html          # Main HomeHub dashboard
+|   ├── style.css           # Global HomeHub theme variables & base layout
+│   └── dialysis/           # Dialysis Timer app directory (regular files, no symlinks)
+│       ├── index.html      # Desktop frontend for Dialysis Timer
+│       ├── mobile.html     # Mobile-optimized version
+|       ├── style.css       # Dialysis-specific timers, banners & touch targets
+│       └── api.js          # Shared API client module
 ├── specs/dialysis-timer/   # Specification artifacts
 │   ├── spec.md
 │   ├── research.md
@@ -87,22 +91,21 @@ ss -tlnp | grep :8100
 # Output should show LISTEN 0      511      *:8100      *:*    users:(("homehub-dialysis",pid=...))
 ```
 
----
-
 ## Deploy Frontend Static Assets
 
-Copy new frontend files to web root:
-
-```bash
-cd /home/thomaswright/homehub-config/dashboard
-sudo cp dialysis.html dialysis.mobile.html index.html /var/www/homehub/
-sudo restorecon -R /var/www/homehub  # Apply SELinux types (httpd_sys_content_t)
-```
-
-Run deployment helper (if available):
+Deploy the entire `dashboard/` directory recursively (regular files only, no symlinks) via the deployment script:
 
 ```bash
 ~/homehub-config/scripts/deploy-dashboard.sh
+```
+
+Or manually:
+
+```bash
+sudo rm -f /var/www/homehub/dialysis.html /var/www/homehub/dialysis.mobile.html /var/www/homehub/api.js
+sudo mkdir -p /var/www/homehub/dialysis
+sudo cp -r /home/thomaswright/homehub-config/dashboard/* /var/www/homehub/
+sudo restorecon -Rv /var/www/homehub
 ```
 
 ---
@@ -139,8 +142,8 @@ curl -s http://192.168.0.119/dialysis/api/status | jq .
 
 ### Frontend Access
 
-- Desktop browser: `http://192.168.0.119/dialysis.html`
-- Mobile browser: `http://192.168.0.119/dialysis.mobile.html`
+- Desktop browser: `http://192.168.0.119/dialysis/index.html`
+- Mobile browser: `http://192.168.0.119/dialysis/mobile.html`
 
 ---
 

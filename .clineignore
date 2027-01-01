@@ -1,0 +1,26 @@
+# SQLite Databases & WAL/SHM journals
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Compiled Go binaries & build artifacts
+/opt/homehub/
+bin/
+dist/
+
+# Secrets & environment files
+*.env
+refiner.env
+
+# Large media, EPG XML dumps & backups
+/recordings/
+/mnt/media/
+*.xml
+*.tar.gz
+*.zip
+*.log
+
+# Git internals
+.git/

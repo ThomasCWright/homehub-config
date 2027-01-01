@@ -31,13 +31,11 @@ This document records technical decisions, alternatives considered, and rational
 - File-based storage fits HomeHub constraints
 
 ### D-003: Frontend Architecture
-**Decision**: Standalone HTML files with embedded CSS/JS  
-**Alternatives**: React SPA, Vue SPA, Angular  
+**Decision**: Shared `dashboard/api.js` client imported by `dialysis.html` and `dialysis.mobile.html`
 **Rationale**:
-- Single file per view = zero build step
-- Works offline (after initial load)
-- Easy to host on Caddy reverse proxy
-- No Node.js runtime needed for frontend
+- Keeps HTML files small so LLM edits never truncate closing `<script>` tags
+- Single source of truth for polling (`/dialysis/api/status`) and control calls (`/start`, `/pause`, `/resume`, `/reset`)
+- Copied directly to `/var/www/homehub/api.js` by `scripts/deploy-dashboard.sh` (no symlinks)
 
 ### D-004: Auto-Update Mechanism
 **Decision**: Client-side polling every 1 second  

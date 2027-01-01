@@ -32,65 +32,67 @@ vikunja_refs:
   - status: completed
 
 ## Phase 2: Foundational Setup ✅
-- [x] **[P] Setup SQLite Backend in cmd/dialysis/main.go**
+- [ ] **[P] Setup SQLite Backend in cmd/dialysis/main.go**
   - ref: `Meta: HomeHub Governance#30`
-  - status: done
+  - status: ready
 
 ## Phase 3: Core Functionality (MVP) ✅
-- [x] **[P] Implement /status GET endpoint in cmd/dialysis/main.go**
+- [ ] **[P] Implement /status GET endpoint in cmd/dialysis/main.go**
   - ref: `Meta: HomeHub Governance#31`
-  - status: done
-- [x] **[P] Create Mobile Frontend HTML in dashboard/dialysis.mobile.html**
+  - status: ready
+- [ ] **[P] Create/update dashboard/dialysis/mobile.html and extract shared Dialysis styles into dashboard/dialysis/style.css (referencing /style.css, ./style.css, and ./api.js).**
   - ref: `Meta: HomeHub Governance#32`
-  - status: done
-- [x] **[P] Create Desktop Frontend HTML in dashboard/dialysis.html**
+  - target_file: `dashboard/dialysis/mobile.html`
+  - status: ready
+- [ ] **[P] Create/update dashboard/dialysis/index.html using /style.css, ./style.css, and ./api.js.**
   - ref: `Meta: HomeHub Governance#33`
-  - status: done
+  - target_file: `dashboard/dialysis/index.html`
+  - status: ready
 
 ## Phase 4: US2/US3 Additional Features 🔧
-- [x] **[P] Implement Pause/Resume API in cmd/dialysis/main.go**
+- [ ] **[P] Implement Pause/Resume API in cmd/dialysis/main.go**
   - ref: `Meta: HomeHub Governance#37`
-  - status: done
-- [x] **[P] Implement Reset API in cmd/dialysis/main.go**
+  - status: ready
+- [ ] **[P] Implement Reset API in cmd/dialysis/main.go**
   - ref: `Meta: HomeHub Governance#38`
-  - status: done
+  - status: ready
 
 ## Phase 4: Deployment Infrastructure 📦
-- [x] **[P] Create Systemd Service Unit for homehub-dialysis**
+- [ ] **[P] Create Systemd Service Unit for homehub-dialysis**
   - ref: `Meta: HomeHub Governance#34`
-  - status: done
-- [x] **[P] Create Deployment Script in scripts/deploy-dashboard.sh**
+  - status: ready
+- [ ] **[P] Extract global theme CSS from dashboard/index.html into dashboard/style.css, update the Dialysis link to /dialysis/, and deploy dashboard/ recursively in scripts/deploy-dashboard.sh.**
   - ref: `Meta: HomeHub Governance#35`
-  - status: done
-- [x] **[P] Update Caddy Reverse-Proxy Configuration for /dialysis/api/**
+  - status: ready
+- [ ] **[P] Update Caddy Reverse-Proxy Configuration for /dialysis/api/**
   - ref: `Meta: HomeHub Governance#39`
-  - status: done
+  - status: ready
 
 ## Phase 5: Build & Test ✅
-- [x] **[P] Cross-compile Go Backend Binary to /opt/homehub/homehub-dialysis**
+- [ ] **[P] Cross-compile Go Backend Binary to /opt/homehub/homehub-dialysis**
   - ref: `Meta: HomeHub Governance#36`
-  - status: done
+  - status: ready
 
-- [x] **Test**: Validate all API endpoints (/status, /pause, /resume, /reset) with curl
-  - ref: Meta: HomeHub Governance#39 (TBD created above)
-  - status: pending (requires sudo access for deployment testing)
+- [ ] **Test**: Validate all API endpoints (/status, /pause, /resume, /reset) with curl
+  - ref: Meta: HomeHub Governance#39
+  - status: ready
 
-- [x] **Verify**: Frontend files properly reference shared api.js via symlink
+- [ ] **Verify**: `dashboard/dialysis/api.js` and `style.css` exist, deploy to `/var/www/homehub/dialysis/` (HTTP 200), and load via `./api.js` and `./style.css` in `dashboard/dialysis/index.html` and `dashboard/dialysis/mobile.html`
   - ref: Dashboard deployment verification
-  - status: done
+  - status: ready
 
-- [x] **Verify**: Mobile version includes FR-012 Next Event container and touch-optimized styles
-  - ref: dialysis.mobile.html enhancement
-  - status: done
+- [ ] **Verify**: `dashboard/dialysis/mobile.html` includes FR-012 Next Event container and touch-optimized styles
+  - ref: `Meta: HomeHub Governance#32`
+  - status: ready
 
-- [x] **Verify**: End Warning Banner triggers when remaining_seconds ≤ 900 (FR-006)
+- [ ] **Verify**: End Warning Banner triggers when remaining_seconds ≤ 900 (FR-006)
   - Implemented in main.go fillEvents() function
-  - Status: completed
+  - Status: ready
 
-- [x] **Verify**: Next Event determination based on RTT vs TTT/2 threshold (FR-005)
+- [ ] **Verify**: Next Event determination based on RTT vs TTT/2 threshold (FR-005)
   - Implemented in main.go fillEvents() function  
-  - Status: completed
+  - Status: ready
   
-- [x] **Verify**: Controls section hides when not idle (FR-011)
+- [ ] **Verify**: Controls section hides when not idle (FR-011)
   - Implemented in updateUI() function
-  - Status: completed
+  - Status: ready

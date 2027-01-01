@@ -66,6 +66,16 @@ Each feature capability (e.g., `dialysis-timer`, future features) may have diffe
 
 **Never assume a feature's completion based on partial work.**
 
+### ✅ Step 2.5: Mandatory Acceptance Criteria Verification (Required for `Done`)
+Before moving any ticket to `Done`:
+1. Pull the ticket (`vikunja pull "<ticket-ref>"`) and read its Acceptance Criteria (AC).
+2. Execute concrete, non-mocked checks against the live service/UI for **every** AC item:
+   - **Backend/API:** `curl -sf` status codes, JSON payload validation, SQLite persistence checks.
+   - **Frontend/UI:** Balanced HTML/CSS/JS tag check, live Caddy HTTP `200` check, and visual/DOM confirmation that no raw code or broken layout renders.
+3. Post the exact test command and passing result as a comment on the Vikunja ticket.
+4. **If any AC fails or cannot be tested:** Leave the ticket in `Verify & Document` (or `Ready`), log the failure, and halt.
+
+
 ---
 
 ### **3. Update Documentation Before Moving Ticket**

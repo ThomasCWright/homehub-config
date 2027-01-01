@@ -77,17 +77,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateUI(status);
   });
 
-  // Poll for timer updates every 3 seconds
+  // Poll for timer updates every second (FR-009: auto-update without manual refresh)
   setInterval(async () => {
     const status = await api.status();
     updateUI(status);
-  }, 3000);
+  }, 1000);
 });
 
 function updateUI(status) {
   const stateBadge = document.getElementById('stateBadge');
-  const alertBanner = document.getElementById('alertBanner');
-  const nextEvent = document.getElementById('nextEvent');
+  const endWarningBanner = document.getElementById('endWarningBanner');
+  const nextEventDisplay = document.getElementById('nextEventDisplay');
   const rttDisplay = document.getElementById('rttDisplay');
   const rttSeconds = document.getElementById('rttSeconds');
   const nextCountdownMin = document.getElementById('nextCountdownMin');
@@ -95,63 +95,105 @@ function updateUI(status) {
   const systemTime = document.getElementById('systemTime');
   const sessionInfo = document.getElementById('sessionInfo');
   const sessionDetails = document.getElementById('sessionDetails');
+  const controlsSection = document.querySelector('.controls-section');
+
+  // FR-012: Next Event Display moves to top when in progress (show at top when not idle)
+  nextEventDisplay.style.display = status.status === 'idle' ? 'none' : 'block';
+
+  // FR-006: End Warning Banner - Active when remaining_seconds <= 900 (15 minutes)
+  const remainingMin = Math.floor(status.remaining_seconds / 60);
+  if (remainingMin <= 15 && status.status !== 'idle') {
+    endWarningBanner.classList.add('active');
+    endWarningBanner.textContent = `⚠️ END WARNING: ${remainingMin} minutes remaining - treatment finishing soon`;
+  } else {
+    endWarningBanner.classList.remove('active');
+  }
 
   // Update state badge
   stateBadge.className = 'state-badge';
   if (status.status === 'idle') {
-    stateBadge.classList.add('state-idle');
     stateBadge.textContent = 'Idle';
   } else if (status.status === 'running') {
-    stateBadge.classList.add('state-running');
-    stateBadge.style.borderColor = 'var(--accent)';
     stateBadge.textContent = 'Running';
+    stateBadge.style.borderColor = 'var(--accent)';
+    stateBadge.style.background = 'linear-gradient(180deg, var(--accent), #0c4a6e)';
   } else if (status.status === 'paused') {
-    stateBadge.classList.add('state-paused');
-    stateBadge.style.borderColor = 'var(--amber)';
     stateBadge.textContent = 'Paused';
+    stateBadge.style.borderColor = 'var(--amber)';
+    stateBadge.style.background = 'linear-gradient(180deg, var(--amber), #78350f)';
   } else if (status.status === 'finished') {
-    stateBadge.classList.add('state-finished');
-    stateBadge.style.borderColor = 'var(--green)';
     stateBadge.textContent = 'Finished';
+    stateBadge.style.borderColor = 'var(--green)';
+    stateBadge.style.background = 'linear-gradient(180deg, var(--green), #166534)';
   }
 
-  // Update alert banner
-  if (status.next_event_minutes > 0) {
-    alertBanner.innerHTML = `<div style="background:var(--card);padding:1rem;border-left:6px solid var(--amber);margin-bottom:1.5rem;">
-      <strong>⚠️ Upcoming Event:</strong> ${status.next_event} in ${status.next_event_minutes} minutes at ${status.next_event_time}
-    </div>`;
+  // FR-012: Next Event Display - Show at top when session is active
+  if (status.status !== 'idle' && status.next_event_minutes > 0) {
+    nextEventDisplay.classList.add('active');
+    nextEventDisplay.textContent = `Next Event: ${status.next_event}`;
   } else {
-    alertBanner.innerHTML = '';
+    nextEventDisplay.classList.remove('active');
+    nextEventDisplay.textContent = '';
   }
 
-  // Update Remaining Treatment Time (RTT)
-  const hoursStr = Math.floor(status.remaining_seconds / 3600).toString().padStart(2, '0');
-  const minsStr = ((status.remaining_seconds % 3600) / 60).toFixed(0).padStart(2, '0');
-  rttDisplay.textContent = `${hoursStr}h ${minsStr}m`;
+  // FR-004: RTT format - Show as H:M:S or just minutes for small values
+  if (status.remaining_seconds >= 3600) {
+    const hoursStr = Math.floor(status.remaining_seconds / 3600).toString().padStart(2, '0');
+    const minsStr = String(Math.floor((status.remaining_seconds % 3600) / 60)).padStart(2, '0');
+    rttDisplay.textContent = `${hoursStr}:${minsStr} remaining`;
+    rttSeconds.textContent = `(${Math.floor(status.remaining_seconds)}s)`;
+  } else {
+    rttDisplay.textContent = String(status.remaining_minutes ?? Math.floor(status.remaining_seconds / 60)).padStart(2, '0') + ' min';
+    rttSeconds.textContent = status.remaining_seconds < 3600 ? `(${Math.floor(status.remaining_seconds)}s)` : '';
+  }
 
-  // Update Next Event Countdown
+  // FR-005: Next Event countdown format - MM:SS remaining (not just minutes)
   if (status.next_event_minutes > 0) {
     nextCountdownMin.textContent = status.next_event_minutes;
-    nextCountdownExact.textContent = `${Math.ceil(status.half_time_remaining_seconds / 60)}:${String(Math.floor((status.half_time_remaining_seconds % 60) / 1)).padStart(2, '0')} remaining`;
+    const halfTimeSec = status.half_time_remaining_seconds || 0;
+    const totalMin = Math.floor(halfTimeSec / 60);
+    const minutesStr = String(totalMin).padStart(2, '0');
+    const secondsStr = String(Math.floor((halfTimeSec % 60) / 1)).padStart(2, '0');
+    nextCountdownExact.textContent = `${minutesStr}:${secondsStr} remaining`;
   } else {
     nextCountdownMin.textContent = '—';
     nextCountdownExact.textContent = '—:— remaining';
   }
 
-  // Update system time
+  // Update system time (London timezone)
+  const londonZone = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London' });
   const now = new Date();
-  systemTime.textContent = now.toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit' });
+  systemTime.textContent = now.toLocaleTimeString('en-GB', { 
+    timeZone: 'Europe/London', 
+    hour12: false, 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  });
+
+  // FR-011: Hide controls when session is not idle
+  if (status.status !== 'idle') {
+    controlsSection.classList.add('hidden-controls');
+  } else {
+    controlsSection.classList.remove('hidden-controls');
+  }
 
   // Update session info based on state
   if (status.status === 'idle') {
-    sessionInfo.textContent = 'Ready to start';
+    sessionInfo.textContent = 'Ready to Start';
     sessionDetails.textContent = 'Enter treatment time above and press Start';
   } else if (status.status === 'running') {
-    sessionInfo.textContent = 'Treatment in Progress';
-    sessionDetails.textContent = `Elapsed: ${Math.floor(status.elapsed_seconds / 60)} min`;
+    sessionInfo.textContent = 'Treatment In Progress';
+    const elapsedMin = Math.floor(status.elapsed_seconds / 60);
+    sessionDetails.textContent = `Elapsed Time: ${elapsedMin} min`;
+  } else if (status.status === 'paused') {
+    sessionInfo.textContent = 'Treatment Paused';
+    const elapsedMin = Math.floor(status.elapsed_seconds / 60);
+    sessionDetails.textContent = `Paused after: ${elapsedMin} min`;
   } else if (status.status === 'finished') {
     sessionInfo.textContent = 'Treatment Completed';
-    sessionDetails.textContent = `Total duration: ${Math.floor(status.elapsed_seconds / 3600)}h ${((status.elapsed_seconds % 3600) / 60).toFixed(0)}m`;
+    const totalHours = Math.floor(status.elapsed_seconds / 3600);
+    const totalMins = String(Math.floor((status.elapsed_seconds % 3600) / 60)).padStart(2, '0');
+    sessionDetails.textContent = `Total Duration: ${totalHours}h ${totalMins}m`;
   }
 
   // Enable/disable buttons based on state

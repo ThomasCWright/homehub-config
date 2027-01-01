@@ -12,6 +12,7 @@
 - Caddy (`caddy.service`, Port 80) runs with `ProtectHome=true`. **Never** point Caddy directly to `/home/thomaswright/`.
 - Frontend assets live in `~/homehub-config/dashboard/` and must be deployed to `/var/www/homehub` using `scripts/deploy-dashboard.sh` (which applies `restorecon` for `httpd_sys_content_t`).
 - Backend APIs are reverse-proxied by Caddy via `/<service>/api/*` to `localhost:<port>`.
+- Multi-file frontend apps live in dedicated subdirectories under ~/homehub-config/dashboard/<app>/ (e.g., dashboard/dialysis/index.html, mobile.html, api.js, style.css) and deploy recursively to /var/www/homehub/ via scripts/deploy-dashboard.sh.
 
 ## 4. Accessibility First (Elderly Parents)
 - Living-room UIs and voice workflows are designed for elderly users near a TV.
@@ -22,8 +23,11 @@
 - **Tier 2 (On-Demand):** `DAW` via passwordless SSH (`BatchMode yes`, `ConnectTimeout 4`). Always implement graceful local fallbacks when `DAW` is asleep.
 
 ## 6. Documentation & Vikunja Traceability
-- Every feature must reference a composite Vikunja task ID (`[project#index]`, e.g., `[inbox#8]` or `[done inbox#8]`) in Git commits to trigger `/opt/homehub/vikunja-sync commit`.
+- Every feature must reference a composite Vikunja task ID (`[project#index]`) in Git commits.
+- **Mandatory Acceptance Criteria Gate:** A ticket CANNOT move to `Done` (or be marked `[x]` in `tasks.md`) until every Acceptance Criterion listed in the Vikunja ticket description or `specs/<capability>/spec.md` has been executed and verified against the live system.
+- **Proof of Verification:** Before moving a ticket to `Done`, the agent or developer must record the executed test commands/checks and their passing outputs in the Vikunja ticket comments (or `tasks.md` verification log).
 - A task is only **Done** when `docs/ARCHITECTURE.md` and `docs/VISION.md` are updated to reflect the new baseline.
+
 
 ## 7. Anti-Hallucination & Atomic Execution
 - **Inspect Files Directly:** Always use `read_files`, `search_codebase `, or `search_codebase ` to inspect workspace files and `.git` logs/status—never run shell commands just to read files or view `git log`/`git status` over Remote-SSH.
@@ -32,6 +36,9 @@
 - **No Stubs or Placeholders:** Never write `// TODO` or `// Implement logic here` comments. Write complete, compilable code for the single active Vikunja ticket.
 - **In-Place Checklist Updates:** When marking a task complete in `specs/<capability>/tasks.md`, update the existing `- [ ] **<project#index>**` line to `- [x] **<project#index>**` in place—never append a duplicate line.
 - **No `speckit` or `specify` CLI Execution:** There is NO `speckit` binary installed on this system—never run `speckit ...` or `specify ...` in the terminal. All Spec-Kit workflows are executed directly via `read_files`, `editor`, `editor`, `search_codebase `, and the `vikunja` MCP server.
+- **Fresh Context Per Ticket:** Start a clean session for each individual Vikunja subtask (`#ref`). Never chain multiple implementation phases in a single long-running context window.
+- **Halt on Ambiguity or Truncation:** If an edit target is ambiguous, truncated, or missing context, stop immediately and ask the user. Never reconstruct missing HTML/CSS/JS blocks from memory.
+- **No Unverified `Done` Transitions:** A frontend ticket cannot move to `Done` until `deploy-dashboard.sh` passes balanced-tag validation, API endpoints return HTTP `200`, and no raw `<script>`/`<style>` code renders in the DOM.
 
 ## 8. Vikunja MCP Rules & Output Formatting
 - Use `list` (e.g., `project: "Inbox"`) on the `vikunja` MCP server when listing tasks in a specific project or checking `Backlog` items; use `board` only for active cross-project work (`Ready`, `In Progress`, `Verify & Document`).

@@ -26,3 +26,5 @@
 - **Order of Operations:** Always update `specs/<capability>/tasks.md` (`- [ ] **<ref>**` -> `- [x] **<ref>**` in place) BEFORE calling `vikunja__push`.
 - **Parent-Child Alignment:** Never move a parent ticket to `Done` until `vikunja__pull` confirms all child subtasks are `Done`.
 - **Traceability:** Reference `[<project>#<index>]` (or `[done <project>#<index>]`) in Git commits so `/opt/homehub/vikunja-sync commit` updates Vikunja. Update `docs/ARCHITECTURE.md` and `docs/VISION.md` when closing a capability.
+- **Mandatory Acceptance Criteria Gate:** Never move a ticket to `Done` (or commit `[done <ref>]`) until every Acceptance Criterion in the ticket or `spec.md` has been executed against the live system (e.g., `curl -sf` API checks, `scripts/deploy-dashboard.sh`, balanced `<script>`/`<style>` tags) and the exact command + passing output is posted to the Vikunja ticket.
+- **Stop & Ask on Ambiguity:** If file contents are truncated, an edit target is ambiguous, or a check fails, **halt immediately and ask the user**—never guess or reconstruct missing HTML/CSS/JS blocks from memory.
