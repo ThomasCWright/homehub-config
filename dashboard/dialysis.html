@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 1.5rem 1.75rem;
+    line-height: 1.6;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+    border-bottom: 3px solid var(--border);
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .back-btn {
+    min-height: 64px;
+    font-size: 1.4rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    transition: background 0.2s, transform 0.1s;
+    cursor: pointer;
+    padding: 0 1.5rem;
+    background: var(--card);
+    border: 3px solid var(--border);
+    color: var(--text);
+  }
+
+  .back-btn:hover {
+    background: #2d3b50;
+    transform: translateY(-1px);
+  }
+
+  .state-badge {
+    min-height: 64px;
+    border: 3px solid var(--border);
+    background: var(--card);
+  }
+
+  /* FR-006, FR-012: End Warning Banner and Next Event Display */
+  .alert-banner {
+    display: none;
+    padding: 1rem;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .alert-banner.active {
+    display: block;
+  }
+
+  .next-event-value {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    margin-bottom: 0.25rem;
+  }
+
+  /* Controls section visibility */
+  .panel {
+    background: var(--card);
+    border: 3px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .hidden-controls {
+    display: none !important;
+  }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="back-btn" href="/">&larr; HomeHub Dashboard</a>
+      <h1 style="font-size:1.6rem; font-weight:800;">Dialysis Timer</h1>
+      <div id="stateBadge" class="state-badge state-idle">Idle</div>
+    </header>
+
+    <!-- FR-006, FR-012: End Warning Banner (hidden by default, shown via JS) -->
+    <div id="endWarningBanner" class="alert-banner"></div>
+
+    <!-- FR-012: Next Event Display - shown at top when in progress -->
+    <div id="nextEventDisplay" class="next-event-value next-event-label" style="display:none; margin-bottom: 0.75rem;">—</div>
+
+    <section class="panel controls-section">
+      <!-- FR-012: Next Event Display moves to top when in progress -->
+      <div class="next-event-label" id="nextEventLabel">Next Event Alert</div>
+      <div class="next-event-value" id="nextEventValue">—</div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-title">Remaining Treatment Time</div>
+          <div id="rttDisplay" class="metric-big">3h 15m</div>
+          <div id="rttSeconds" class="metric-sub">Loading...</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-title">Countdown to Next Event</div>
+          <div id="nextCountdownMin" class="metric-big">— min</div>
+          <div id="nextCountdownExact" class="metric-sub">—:— remaining</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-title">System Time (London)</div>
+          <div id="systemTime" class="metric-big">Loading...</div>
+          <div id="timeLabel" class="metric-sub">Europe/London timezone</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-title">Session Details</div>
+          <div id="sessionInfo" class="metric-big">Ready to start</div>
+          <div id="sessionDetails" class="metric-sub">Enter treatment time above</div>
+        </div>
+      </div>
+
+      <div class="inputs">
+        <div class="input-group">
+          <label for="hoursInput">Hours</label>
+          <input type="number" id="hoursInput" value="3" min="0" max="5" step="1">
+        </div>
+        <div class="input-group">
+          <label for="minutesInput">Minutes</label>
+          <input type="number" id="minutesInput" value="15" min="0" max="60" step="1">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="startBtn" class="btn-start" disabled>Start</button>
+        <button id="pauseBtn" class="btn-pause" disabled>Pause</button>
+        <button id="resumeBtn" class="btn-resume" disabled>Resume</button>
+        <button id="resetBtn" class="btn-reset">Reset Session</button>
+      </div>
+    </section>
+
+    <footer>
+      <p>Fedora HomeHub Dialysis Timer — Desktop Interface | High Contrast | Large Targets</p>
+    </footer>
+  <script src="./api.js"></script>
+  </body>
+</html>
