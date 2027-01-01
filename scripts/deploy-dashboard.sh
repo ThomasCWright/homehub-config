@@ -14,12 +14,10 @@ readonly HOMEHUB_CONFIG_DIR="/home/thomaswright/homehub-config"
 readonly DASHBOARD_SRC="${HOMEHUB_CONFIG_DIR}/dashboard"
 readonly WEB_ROOT="/var/www/homehub"
 readonly SELINUX_LABEL_SCRIPT="/usr/sbin/restorecon"
-# DEPLOYED_FILES: Desktop/mobile HTML (both in dashboard/dialysis/ subdirectory) plus shared styles
-# Canonical URL structure: /dialysis/index.html (not redirect from /dialysis/)
+# DEPLOYED_FILES: Consolidated styles only
+# Canonical URL structure: /dialysis/index.html (no legacy root-level HTML files)
 readonly DEPLOYED_FILES=(
-  "dialysis.html"       # Legacy file at root - kept for backwards compatibility
-  "dialysis.mobile.html"
-  "style.css"           # Shared styles from dashboard/ (not dialysis/style.css)
+  "style.css"           # Consolidated shared styles from dashboard/
 )
 readonly CMD_DIR="${HOMEHUB_CONFIG_DIR}/cmd/dialysis"
 readonly BACKEND_SRC="${CMD_DIR}/main.go"
