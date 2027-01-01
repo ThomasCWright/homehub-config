@@ -14,7 +14,8 @@ readonly HOMEHUB_CONFIG_DIR="/home/thomaswright/homehub-config"
 readonly DASHBOARD_SRC="${HOMEHUB_CONFIG_DIR}/dashboard"
 readonly WEB_ROOT="/var/www/homehub"
 readonly SELINUX_LABEL_SCRIPT="/usr/sbin/restorecon"
-readonly DEPLOYED_FILES=("dialysis.html" "dialysis.mobile.html")  # api.js embedded inline
+# DEPLOYED_FILES: Main desktop/mobile HTML files (api.js copied separately for backwards compat)
+readonly DEPLOYED_FILES=("dialysis.html" "dialysis.mobile.html")
 readonly CMD_DIR="${HOMEHUB_CONFIG_DIR}/cmd/dialysis"
 readonly BACKEND_SRC="${CMD_DIR}/main.go"
 readonly BACKEND_BINARY="/opt/homehub/homehub-dialysis"
@@ -64,6 +65,25 @@ for file in "${DEPLOYED_FILES[@]}"; do
     log "${RED}✗ Source file not found: ${src_file}" || true
   fi
 done
+
+# Copy dialysis subdirectory files (api.js, style.css, index.html)
+log "Copying dialysis subdirectory files..." || true
+for file in api.js style.css index.html mobile.html; do
+  src_file="${DASHBOARD_SRC}/dialysis/${file}"
+  if [[ -f "${src_file}" ]]; then
+    sudo cp -v "${src_file}" "${WEB_ROOT}/dialysis/"
+    log "${GREEN}✓ Copied: dialysis/${file} -> ${WEB_ROOT}/dialysis/${file}" || true
+  else
+    log "${YELLOW}⚠ Warning: dialysis/${file} not found, skipping" || true
+  fi
+done
+
+# Copy api.js to root for backwards compatibility (embedded inline in HTMLs)
+src_file="${DASHBOARD_SRC}/dialysis/api.js"
+if [[ -f "${src_file}" ]]; then
+  sudo cp -v "${src_file}" "${WEB_ROOT}/api.js"
+  log "${GREEN}✓ Copied: api.js -> ${WEB_ROOT}/api.js (for backwards compatibility)" || true
+fi
 
 # =============================================================================
 # Step 3b: Build and Deploy Go Backend Binary

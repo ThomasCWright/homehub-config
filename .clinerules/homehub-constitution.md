@@ -10,9 +10,11 @@
 
 ## 2. Architecture & Engineering Constraints
 - **Zero-Docker / Zero-Python:** Backend services MUST be static Go (`CGO_ENABLED=0`, compiled to `/opt/homehub/<app>` from `cmd/<app>/main.go`) using only standard library + existing `go.mod` modules (`modernc.org/sqlite`). Scripts must be POSIX `bash`.
-- **Web & SELinux:** Frontend files live in `dashboard/<app>.html` and deploy to `/var/www/homehub` via `scripts/deploy-dashboard.sh` (`Caddy` runs with `ProtectHome=true`). APIs route via `/<service>/api/*` to `localhost:<port>`.
+- **Web & SELinux:** Multi-file frontend apps live in dedicated subdirectories under dashboard/<app>/ (e.g., dashboard/dialysis/index.html, mobile.html, api.js, style.css) and deploy recursively to /var/www/homehub via scripts/deploy-dashboard.sh (regular files only, no symlinks). (`Caddy` runs with `ProtectHome=true`). APIs route via `/<service>/api/*` to `localhost:<port>`.
 - **Accessibility:** UIs are for elderly parents near a TV—use high contrast, large targets, plain English, and `Europe/London` wall-clock times.
 - **No Stubs:** Never write `// TODO` or placeholder comments. Read `docs/CONSTITUTION.md` only during `/speckit-plan` or `/speckit-implement` if full system details are needed.
+
+
 
 ## 3. Spec Kit Phase Write-Locks
 - **Read-Only Codebase:** During `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, or `/speckit-checklist`, NEVER create/edit/delete files in `cmd/`, `dashboard/`, `scripts/`, or `speckit-backend/`.
@@ -23,7 +25,8 @@
 - **Mandatory Stop Gate:** Stop immediately after outputting a phase's `Completion Report`. Never auto-execute handoffs.
 
 ## 4. Vikunja State & Definition of Done
-- **Order of Operations:** Always update `specs/<capability>/tasks.md` (`- [ ] **<ref>**` -> `- [x] **<ref>**` in place) BEFORE calling `vikunja__push`.
+- **Strict Single-Ticket Scope:** Modify, verify, and advance ONLY the exact `<project#index>` requested by the user. Never bulk-update or auto-complete other `[ready]` items in `tasks.md`, even if their files already exist.
+- **Order of Operations:** Always update `specs/<capability>/tasks.md` (`- [ ]` -> `- [x]` and `status: ready` -> `status: done` on the matching `ref:` line) BEFORE calling `vikunja__push`.
 - **Parent-Child Alignment:** Never move a parent ticket to `Done` until `vikunja__pull` confirms all child subtasks are `Done`.
 - **Traceability:** Reference `[<project>#<index>]` (or `[done <project>#<index>]`) in Git commits so `/opt/homehub/vikunja-sync commit` updates Vikunja. Update `docs/ARCHITECTURE.md` and `docs/VISION.md` when closing a capability.
 - **Mandatory Acceptance Criteria Gate:** Never move a ticket to `Done` (or commit `[done <ref>]`) until every Acceptance Criterion in the ticket or `spec.md` has been executed against the live system (e.g., `curl -sf` API checks, `scripts/deploy-dashboard.sh`, balanced `<script>`/`<style>` tags) and the exact command + passing output is posted to the Vikunja ticket.

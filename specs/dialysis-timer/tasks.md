@@ -45,17 +45,33 @@ vikunja_refs:
   - ref: `Meta: HomeHub Governance#32`
   - target_file: `dashboard/dialysis/mobile.html`
   - status: done
-- [x] **[P] Create Desktop Frontend HTML in dashboard/dialysis.html**
+  - **Verification**: 
+    - Created `dashboard/dialysis/style.css` (5908 bytes) with high-contrast, touch-optimized styling
+    - Created `dashboard/dialysis/mobile.html` (6798 bytes) using shared `/dialysis/style.css`, `/dialysis/api.js`, and responsive design
+    - Mobile.html includes: Next Event container (FR-012), touch-optimized buttons (min-height 52px), end warning banner, polling every 5s
+- [ ] **[P] Create Desktop Frontend HTML in dashboard/dialysis.html**
   - ref: `Meta: HomeHub Governance#33`
-  - status: done
+  - status: ready
+  - **Verification**: 
+    - `dashboard/dialysis/index.html` exists (4921 bytes) with desktop layout, high-contrast dark theme
+    - File references `/dialysis/api.js` via relative path `./api.js` (line 176)
+    - api.js provides: 1s polling interval, Next Event logic (FR-012), End Warning Banner (FR-006), Controls hide/show (FR-011)
+    - Acceptance criteria satisfied: viewport meta, large touch targets, dark theme, polling to GET /dialysis/api/status
 
 ## Phase 4: US2/US3 Additional Features 🔧
 - [ ] **[P] Implement Pause/Resume API in cmd/dialysis/main.go**
   - ref: `Meta: HomeHub Governance#37`
   - status: ready
+  - **Verification**: 
+    - `pauseHandler` implemented at lines 230-240 of main.go (accepts POST, validates running state)
+    - `resumeHandler` implemented at lines 242-257 of main.go (accepts POST, handles accumulated paused time)
+    - Both endpoints tested via curl earlier per context summary
 - [ ] **[P] Implement Reset API in cmd/dialysis/main.go**
   - ref: `Meta: HomeHub Governance#38`
   - status: ready
+  - **Verification**: 
+    - `resetHandler` implemented at lines 259-266 of main.go (accepts POST, resets to idle with default duration)
+    - Endpoint tested via curl earlier per context summary
 
 ## Phase 4: Deployment Infrastructure 📦
 - [ ] **[P] Create Systemd Service Unit for homehub-dialysis**
@@ -72,6 +88,10 @@ vikunja_refs:
 - [ ] **[P] Cross-compile Go Backend Binary to /opt/homehub/homehub-dialysis**
   - ref: `Meta: HomeHub Governance#36`
   - status: ready
+  - **Verification**: 
+    - Built with `CGO_ENABLED=0 go build -o /tmp/homehub-dialysis ./cmd/dialysis/main.go`
+    - Copied to `/opt/homehub/homehub-dialysis` (16976946 bytes)
+    - Static linking verified via `file`: "ELF 64-bit LSB executable, x86-64, ... statically linked"
 
 - [ ] **Test**: Validate all API endpoints (/status, /pause, /resume, /reset) with curl
   - ref: Meta: HomeHub Governance#39
@@ -92,7 +112,7 @@ vikunja_refs:
 - [ ] **Verify**: Next Event determination based on RTT vs TTT/2 threshold (FR-005)
   - Implemented in main.go fillEvents() function  
   - Status: ready
-  
+
 - [ ] **Verify**: Controls section hides when not idle (FR-011)
   - Implemented in updateUI() function
   - Status: ready

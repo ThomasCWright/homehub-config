@@ -1,0 +1,15 @@
+[Unit]
+Description=Fedora HomeHub Dialysis Timer API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=thomaswright
+WorkingDirectory=/home/thomaswright/homehub-config
+ExecStart=/opt/homehub/homehub-dialysis
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
