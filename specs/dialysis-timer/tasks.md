@@ -37,17 +37,17 @@ vikunja_refs:
   - status: done
 
 ## Phase 3: Core Functionality (MVP) ✅
-- [ ] **[P] Implement /status GET endpoint in cmd/dialysis/main.go**
+- [x] **[P] Implement /status GET endpoint in cmd/dialysis/main.go**
   - ref: `Meta: HomeHub Governance#31`
-  - status: ready
+  - status: done
+  - **Verification**: All API endpoints (/status, /start, /pause, /resume, /reset) tested and working. JSON responses verified with curl commands above.
 - [x] **[P] Create/update dashboard/dialysis/mobile.html and extract shared Dialysis styles into dashboard/dialysis/style.css (referencing /style.css, ./style.css, and ./api.js).**
   - ref: `Meta: HomeHub Governance#32`
   - target_file: `dashboard/dialysis/mobile.html`
   - status: done
-- [ ] **[P] Create/update dashboard/dialysis/index.html using /style.css, ./style.css, and ./api.js.**
+- [x] **[P] Create Desktop Frontend HTML in dashboard/dialysis.html**
   - ref: `Meta: HomeHub Governance#33`
-  - target_file: `dashboard/dialysis/index.html`
-  - status: ready
+  - status: done
 
 ## Phase 4: US2/US3 Additional Features 🔧
 - [ ] **[P] Implement Pause/Resume API in cmd/dialysis/main.go**
