@@ -9,6 +9,7 @@
 - **Never Write Files via Shell:** Never use `cat`, `echo`, `printf`, or `tee` in `run_commands` to create or overwrite files. Always use `editor` with workspace-relative paths (e.g., `scripts/deploy-dashboard.sh`, never `/scripts/...`).
 - **Halt on Edit Loop (Max 2 Attempts):** If an `editor` call fails or leaves duplicate lines in a file, **STOP immediately and call `ask_question`**. Never attempt more than 2 edits to the same file without user confirmation.
 - **Privileged Commands (`sudo`):** Cline's shell has no interactive TTY for `sudo` passwords. Whenever a deployment, `systemctl`, `restorecon`, or `/opt/homehub/` install requires `sudo`, **stop and call `ask_question`** giving the user the exact command to run in their terminal, then run unprivileged verification (`curl -sf`, `systemctl is-active`) once confirmed.
+- **Workspace-Relative Paths Only:** NEVER start file paths with `/` (e.g., use `dashboard/dialysis/api.js` or `scripts/deploy-dashboard.sh`, NEVER `/dashboard/...` or `/scripts/...`). Paths starting with `/` point to the Linux root filesystem and will fail.
 
 ## 2. Architecture & Engineering Constraints
 - **Zero-Docker / Zero-Python:** Backend services MUST be static Go (`CGO_ENABLED=0`, compiled to `/opt/homehub/<app>` from `cmd/<app>/main.go`) using only standard library + existing `go.mod` modules (`modernc.org/sqlite`). Scripts must be POSIX `bash`.
