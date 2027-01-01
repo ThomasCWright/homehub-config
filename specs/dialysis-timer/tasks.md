@@ -40,10 +40,10 @@ vikunja_refs:
 - [ ] **[P] Implement /status GET endpoint in cmd/dialysis/main.go**
   - ref: `Meta: HomeHub Governance#31`
   - status: ready
-- [ ] **[P] Create/update dashboard/dialysis/mobile.html and extract shared Dialysis styles into dashboard/dialysis/style.css (referencing /style.css, ./style.css, and ./api.js).**
+- [x] **[P] Create/update dashboard/dialysis/mobile.html and extract shared Dialysis styles into dashboard/dialysis/style.css (referencing /style.css, ./style.css, and ./api.js).**
   - ref: `Meta: HomeHub Governance#32`
   - target_file: `dashboard/dialysis/mobile.html`
-  - status: ready
+  - status: done
 - [ ] **[P] Create/update dashboard/dialysis/index.html using /style.css, ./style.css, and ./api.js.**
   - ref: `Meta: HomeHub Governance#33`
   - target_file: `dashboard/dialysis/index.html`
